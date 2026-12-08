@@ -1,4 +1,5 @@
-name: Build ZWRT (multi-target: SG350H / F7005MV3, honk/iptv/pure)
+name: Build ZWRT Multi-Target SG350H F7005MV3
+
 
 on:
   workflow_dispatch:
@@ -190,3 +191,4 @@ jobs:
           name: ${{ env.ARTIFACT }}
           path: out/
           retention-days: 30
+
