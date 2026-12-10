@@ -11,25 +11,76 @@ on:
         options:
           - iptv
           - pure
+  schedule:
+    # UTC 00:00 on the 1st, 6th, 11th, 16th, 21st and 26th of each month
+    # (Beijing time 08:00). Skips the build when upstream master is unchanged.
+    - cron: '0 0 */5 * *'
 
 permissions:
   contents: write
 
 jobs:
+  check:
+    runs-on: ubuntu-latest
+    outputs:
+      sha: ${{ steps.resolve.outputs.sha }}
+      should_build: ${{ steps.decide.outputs.should_build }}
+    steps:
+      - name: Checkout fork (for last-built SHA file only)
+        uses: actions/checkout@v4
+
+      - name: Resolve upstream master SHA
+        id: resolve
+        run: |
+          SHA=$(git ls-remote https://github.com/fxfall/ZWRT.git refs/heads/master | awk '{print $1}')
+          if [ -z "$SHA" ]; then
+            echo "Failed to resolve upstream master SHA" >&2
+            exit 1
+          fi
+          echo "sha=$SHA" >> "$GITHUB_OUTPUT"
+          echo "Upstream master SHA: $SHA"
+
+      - name: Decide whether to build
+        id: decide
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "should_build=true" >> "$GITHUB_OUTPUT"
+            echo "Manual dispatch: build requested"
+            exit 0
+          fi
+          LAST=""
+          if [ -f .github/zwrt-last-built-sha.txt ]; then
+            LAST=$(tr -d '[:space:]' < .github/zwrt-last-built-sha.txt)
+          fi
+          NEW="${{ steps.resolve.outputs.sha }}"
+          if [ "$LAST" = "$NEW" ]; then
+            echo "should_build=false" >> "$GITHUB_OUTPUT"
+            echo "No new upstream commits since last successful build; skipping."
+          else
+            echo "should_build=true" >> "$GITHUB_OUTPUT"
+            echo "New upstream commit detected: $NEW (last built: ${LAST:-none})"
+          fi
+
   build:
+    needs: check
+    if: needs.check.outputs.should_build == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 350
+    outputs:
+      sha: ${{ steps.upstream.outputs.sha }}
     steps:
       - name: Checkout fork (workflow context only)
         uses: actions/checkout@v4
 
       - name: Sync to latest UPSTREAM master
+        id: upstream
         run: |
           git remote add upstream https://github.com/fxfall/ZWRT.git
           git fetch --depth 1 upstream master
           git checkout -B build upstream/master
           echo "=== building upstream commit ==="
           git log --oneline -1
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
       - name: Free disk space
         run: |
@@ -67,10 +118,13 @@ jobs:
           ./scripts/feeds update -a
           ./scripts/feeds install -a
 
-      - name: Configure (variant ${{ inputs.variant }})
+      - name: Configure (variant ${{ inputs.variant || 'iptv' }})
         working-directory: /mnt/zwrt
         run: |
           V="${{ inputs.variant }}"
+          if [ -z "$V" ]; then
+            V="iptv"
+          fi
           if [ "$V" = "iptv" ]; then
             cat > .config <<'EOF'
           CONFIG_TARGET_zte=y
@@ -125,3 +179,25 @@ jobs:
           name: ${{ env.ARTIFACT }}
           path: out/
           retention-days: 30
+
+  record:
+    needs: [check, build]
+    if: success() && needs.check.outputs.should_build == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout fork
+        uses: actions/checkout@v4
+
+      - name: Record built upstream SHA
+        run: |
+          SHA="${{ needs.build.outputs.sha }}"
+          if [ -z "$SHA" ]; then
+            echo "No built SHA to record" >&2
+            exit 1
+          fi
+          echo "$SHA" > .github/zwrt-last-built-sha.txt
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add .github/zwrt-last-built-sha.txt
+          git diff --staged --quiet || git commit -m "chore: record built upstream SHA"
+          git push
