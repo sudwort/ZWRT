@@ -1923,7 +1923,7 @@ function mount(root, api) {
 			add(omciGrid, [tile]);
 			return valEl;
 		}
-		var omciPhoneVal = omciTile('settings', '下发 VLAN');
+		var omciPhoneVal = omciTile('settings', 'OLT 下发 VLAN');
 		var omciCalibVal = omciTile('signal', '光模块校准');
 		var omciLoidVal = omciTile('info', 'LOID');
 		var omciGemVal = omciTile('chart', 'GEM / TCONT');
@@ -2640,7 +2640,7 @@ function mount(root, api) {
 		var op = ponNow;
 		var omciOk = ponNow.state_num === 5 && ponNow.los === '0';
 		ui.omciCard.classList.toggle('is-alarm', !omciOk);
-		setText(ui.omciPhoneVal, (Array.isArray(op.vlan_ids) && op.vlan_ids.length ? op.vlan_ids.join(' · ') : '—'));
+		setText(ui.omciPhoneVal, (Array.isArray(op.vlan_ids) && op.vlan_ids.length ? op.vlan_ids.join(' / ') : '—'));
 		setText(ui.omciCalibVal, op.calib_status === 'already_calibrated' ? '已校准' : (op.calib_status || '未校准'));
 		ui.omciCalibVal.classList.toggle('is-ok', op.calib_status === 'already_calibrated');
 		setText(ui.omciLoidVal, op.loid || '—');
