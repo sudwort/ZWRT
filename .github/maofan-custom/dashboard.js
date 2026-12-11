@@ -1800,7 +1800,7 @@ function mount(root, api) {
 		};
 		var ipv6ValEl = el('div', 'mf-ipv6-val');
 		var ipv6Row = {
-			row: add(el('div', 'mf-row mf-row-ipv6'), [el('span', 'mf-row-label', '光模块/LOID'), ipv6ValEl]),
+			row: add(el('div', 'mf-row mf-row-ipv6'), [el('span', 'mf-row-label', '光模块型号'), ipv6ValEl]),
 			valEl: ipv6ValEl
 		};
 		var internetRows = add(el('div', 'mf-internet-rows'), [
@@ -2711,11 +2711,11 @@ function mount(root, api) {
 			ui.dnsEl.dataset.dnsKey = vccStr;
 			ui.dnsEl.replaceChildren(el('span', 'mf-row-val', vccStr));
 		}
-		var moduleStr = [pon.sn, pon.mode].filter(Boolean).join(' · ') || '—';
+		var moduleStr = pon.chip || '—';
 		if (ui.ipv6El.dataset.v6Key !== moduleStr) {
 			ui.ipv6El.dataset.v6Key = moduleStr;
 			ui.ipv6El.replaceChildren(el('span', 'mf-row-val', moduleStr));
-			ui.ipv6El.title = 'LOID: ' + (pon.loid || '—');
+			ui.ipv6El.title = 'SN: ' + (pon.sn || '—') + ' · ' + (pon.mode || '');
 		}
 
 		var status = core.ipStatus(activeWan, activeNat, s.time);
