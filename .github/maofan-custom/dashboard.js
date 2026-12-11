@@ -764,7 +764,7 @@ function mount(root, api) {
 
 	var css = document.createElement('link');
 	css.rel = 'stylesheet';
-	css.href = (typeof L !== 'undefined' ? L.resource() : '/resources') + '/maofan/dashboard.css?v=' + VERSION + '-12';
+	css.href = (typeof L !== 'undefined' ? L.resource() : '/resources') + '/maofan/dashboard.css?v=' + VERSION + '-13';
 	document.head.appendChild(css);
 	root.classList.add('mf-dashboard');
 
@@ -1923,7 +1923,7 @@ function mount(root, api) {
 			add(omciGrid, [tile]);
 			return valEl;
 		}
-		var omciPhoneVal = omciTile('settings', '光模块 / 厂商');
+		var omciPhoneVal = omciTile('settings', '下发 VLAN');
 		var omciCalibVal = omciTile('signal', '光模块校准');
 		var omciLoidVal = omciTile('info', 'LOID');
 		var omciGemVal = omciTile('chart', 'GEM / TCONT');
@@ -2640,7 +2640,7 @@ function mount(root, api) {
 		var op = ponNow;
 		var omciOk = ponNow.state_num === 5 && ponNow.los === '0';
 		ui.omciCard.classList.toggle('is-alarm', !omciOk);
-		setText(ui.omciPhoneVal, [op.sn, op.olt_vendor].filter(Boolean).join(' · ') || '—');
+		setText(ui.omciPhoneVal, (Array.isArray(op.vlan_ids) && op.vlan_ids.length ? op.vlan_ids.join(' · ') : '—'));
 		setText(ui.omciCalibVal, op.calib_status === 'already_calibrated' ? '已校准' : (op.calib_status || '未校准'));
 		ui.omciCalibVal.classList.toggle('is-ok', op.calib_status === 'already_calibrated');
 		setText(ui.omciLoidVal, op.loid || '—');
