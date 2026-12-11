@@ -72,6 +72,13 @@ jobs:
       - name: Checkout fork (workflow context only)
         uses: actions/checkout@v4
 
+      - name: Stash custom MaoFan files (survive upstream checkout)
+        run: |
+          mkdir -p /tmp/maofan-custom
+          cp -a .github/maofan-custom/. /tmp/maofan-custom/
+          echo "=== stashed custom files ==="
+          ls -l /tmp/maofan-custom/
+
       - name: Sync to latest UPSTREAM master
         id: upstream
         run: |
@@ -131,7 +138,7 @@ jobs:
       - name: Apply custom MaoFan dashboard (PonWrt)
         working-directory: /mnt/zwrt
         run: |
-          CUSTOM=.github/maofan-custom
+          CUSTOM=/tmp/maofan-custom
           JS=package/maofan/luci-app-maofan/htdocs/luci-static/resources/maofan/dashboard.js
           CSS=package/maofan/luci-app-maofan/htdocs/luci-static/resources/maofan/dashboard.css
           UC=package/maofan/maofan-data/root/usr/share/maofan/snapshot.uc
