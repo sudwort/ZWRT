@@ -1942,6 +1942,7 @@ function mount(root, api) {
 		}
 		var omciCntVal = omciRow('PLOAM 收发', 'clock');
 		var omciOmciVal = omciRow('OMCI 收发', 'devices');
+		var omciMcastVal = omciRow('组播 VLAN', 'signal');
 		var omciBiasVal = omciRow('偏置电流', 'signal');
 		var omciAlarmVal = omciRow('链路告警', 'alert');
 
@@ -2086,6 +2087,7 @@ function mount(root, api) {
 			connMax: connMaxEl,
 			connFill: connFill,
 			connPct: connPctEl,
+			connCard: connCard,
 			natBadge: natBadge,
 			natNote: natNote,
 			natBtn: natBtn,
@@ -2145,6 +2147,7 @@ function mount(root, api) {
 			quickCard: quickCard,
 			omciCard: omciCard,
 			omciVlanVal: omciVlanVal,
+			omciMcastVal: omciMcastVal,
 			omciCalibVal: omciCalibVal,
 			omciLoidVal: omciLoidVal,
 			omciGemVal: omciGemVal,
@@ -2605,7 +2608,7 @@ function mount(root, api) {
 			ui.upNote.title = upNoteText;
 		}
 
-		// KPI: IPTV multicast (pon.24 rx delta) — bridge ONU
+		// KPI: IPTV multicast (mcast VLAN rx delta) — bridge ONU
 		var ponNow = s.pon || {};
 		var biz = ponNow.biz || {};
 		var iptvRx = biz.iptv && biz.iptv.rx;
@@ -2617,6 +2620,12 @@ function mount(root, api) {
 				iptvRate = (iptvRx - pRx) * 8 / dtI;
 		}
 		var streaming = iptvRate != null && iptvRate > 100000;
+		// Keep the card title in sync with the device's actual multicast VLAN
+		var mcastVidNow = (ponNow.iptv_cfg && ponNow.iptv_cfg.mcast_vlan != null)
+			? ponNow.iptv_cfg.mcast_vlan : null;
+		ui.connCard.title = mcastVidNow != null
+			? ('IPTV 组播VLAN' + mcastVidNow + '实时推流状态')
+			: 'IPTV 组播实时推流状态';
 		setText(ui.connNum, iptvRate == null ? '—' : (iptvRate / 1000000).toFixed(2));
 		setText(ui.connMax, iptvRate == null ? '' : ' Mbps');
 		var iPct = iptvRate == null ? 0 : Math.min(100, iptvRate / 5000000 * 100);
@@ -2641,6 +2650,19 @@ function mount(root, api) {
 		var omciOk = ponNow.state_num === 5 && ponNow.los === '0';
 		ui.omciCard.classList.toggle('is-alarm', !omciOk);
 		setText(ui.omciVlanVal, (op.vlan_ids && op.vlan_ids.length) ? op.vlan_ids.join(' / ') : '—');
+		// Multicast VLAN: OLT-delivered list plus the locally configured one.
+		// The local mcast_vlan (e.g. 24) is a /etc/config/zte_iptv setting — it is
+		// NOT part of the OLT VLAN list, so it must be shown separately.
+		var mcastParts = [];
+		if (op.mcast_vlan_ids && op.mcast_vlan_ids.length)
+			mcastParts.push(op.mcast_vlan_ids.join(' / '));
+		var localMcast = (op.iptv_cfg && op.iptv_cfg.mcast_vlan != null) ? op.iptv_cfg.mcast_vlan : null;
+		if (localMcast != null)
+			mcastParts.push((mcastParts.length ? '本地 ' : '') + localMcast);
+		setText(ui.omciMcastVal, mcastParts.length ? mcastParts.join(' · ') : '—');
+		ui.omciMcastVal.title = localMcast != null
+			? ('组播 VLAN ' + localMcast + ' 来自本机 zte_iptv 配置，非 OLT 下发')
+			: 'OLT 下发的组播 VLAN';
 		setText(ui.omciCalibVal, op.calib_status === 'already_calibrated' ? '已校准' : (op.calib_status || '未校准'));
 		ui.omciCalibVal.classList.toggle('is-ok', op.calib_status === 'already_calibrated');
 		setText(ui.omciLoidVal, op.loid || '—');
