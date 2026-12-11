@@ -118,6 +118,16 @@ jobs:
           ./scripts/feeds update -a
           ./scripts/feeds install -a
 
+      - name: Add MaoFan theme packages
+        working-directory: /mnt/zwrt
+        run: |
+          rm -rf package/maofan
+          mkdir -p package/maofan
+          git clone --depth 1 https://github.com/huladabang/luci-theme-maofan.git /tmp/maofan-theme
+          cp -a /tmp/maofan-theme/packages/. package/maofan/
+          echo "=== maofan packages ==="
+          ls -1 package/maofan/
+
       - name: Configure (variant ${{ inputs.variant || 'iptv' }})
         working-directory: /mnt/zwrt
         run: |
@@ -135,6 +145,10 @@ jobs:
           CONFIG_PACKAGE_luci-i18n-zte-iptv-zh-cn=y
           CONFIG_PACKAGE_zte-iptv-omcproxy=y
           CONFIG_PACKAGE_zte-iptv-msd=y
+          CONFIG_PACKAGE_luci-theme-maofan=y
+          CONFIG_PACKAGE_luci-app-maofan=y
+          CONFIG_PACKAGE_maofan-data=y
+          CONFIG_PACKAGE_maofan-stun=y
           EOF
             echo "ARTIFACT=zwrt-sg350h-iptv" >> "$GITHUB_ENV"
           else
