@@ -12,9 +12,9 @@ on:
           - iptv
           - pure
   schedule:
-    # UTC 00:00 on the 1st, 6th, 11th, 16th, 21st and 26th of each month
-    # (Beijing time 08:00). Skips the build when upstream master is unchanged.
-    - cron: '0 0 */5 * *'
+    # UTC 00:00 every day (Beijing time 08:00).
+    # Skips the build when upstream master is unchanged.
+    - cron: '0 0 * * *'
 
 permissions:
   contents: write
