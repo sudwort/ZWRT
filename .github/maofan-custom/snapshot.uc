@@ -1251,6 +1251,7 @@ let response = {
 		onu_id_num: pon_snap.driver?.onu_id_num ?? null,
 		gem_count: pon_snap.pond?.gem_port_count ?? null,
 		tcont_count: pon_snap.pond?.tcont_count ?? null,
+		vlan_ids: pon_snap.pond?.vlan_ids ?? null,
 		ploam_rx: pon_snap.driver?.ploam_rx_cnt ?? null,
 		ploam_tx: pon_snap.driver?.ploam_tx_cnt ?? null,
 		omci_rx: pon_snap.driver?.omci_rx_cnt ?? null,
