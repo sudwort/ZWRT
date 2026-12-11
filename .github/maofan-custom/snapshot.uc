@@ -1204,7 +1204,23 @@ function clean_board_model(b) {
 
 let pon_snap = parse(command('/usr/sbin/zte-pon-mgr status-json 2>/dev/null'));
 
-// --- PON business counters (bridge ONU): broadband VLAN 2317 + IPTV multicast VLAN 24 ---
+// --- PON business counters (bridge ONU) ---
+// VLAN IDs are read from the device's own IPTV config instead of being hardcoded:
+// the multicast VLAN (e.g. 24) is a local /etc/config/zte_iptv setting, NOT an
+// OLT-delivered value, so it never shows up in pond.vlan_ids.
+let iptv_cfg = {
+	enabled: cfg.get('zte_iptv', 'main', 'enabled') ?? null,
+	mode: cfg.get('zte_iptv', 'main', 'mode') ?? null,
+	vlan_id: cfg.get('zte_iptv', 'main', 'vlan_id') ?? null,
+	mcast_vlan: cfg.get('zte_iptv', 'main', 'mcast_vlan') ?? null
+};
+function iptv_vid(v) {
+	let n = parseInt(v, 10);
+	return (n >= 1 && n <= 4094) ? n : null;
+}
+let iptv_ctrl_vid = iptv_vid(iptv_cfg.vlan_id);
+let iptv_mcast_vid = iptv_vid(iptv_cfg.mcast_vlan);
+let pon_netdev = (pon_snap?.pond?.pon_netdev) || 'pon';
 function pon_bytes(dev) {
 	return {
 		rx: num('/sys/class/net/' + dev + '/statistics/rx_bytes'),
@@ -1213,9 +1229,11 @@ function pon_bytes(dev) {
 }
 let pon_biz = {
 	time: now,
-	wan: pon_bytes('pon.2317'),
-	iptv: pon_bytes('pon.24'),
-	iptv_ctrl: pon_bytes('pon.43')
+	wan: pon_bytes(pon_netdev + '.2317'),
+	iptv: iptv_mcast_vid != null ? pon_bytes(pon_netdev + '.' + iptv_mcast_vid) : { rx: null, tx: null },
+	iptv_ctrl: iptv_ctrl_vid != null ? pon_bytes(pon_netdev + '.' + iptv_ctrl_vid) : { rx: null, tx: null },
+	iptv_ctrl_vid: iptv_ctrl_vid,
+	iptv_mcast_vid: iptv_mcast_vid
 };
 
 let response = {
@@ -1263,6 +1281,14 @@ let response = {
 		gem_count: pon_snap.pond?.gem_port_count ?? null,
 		tcont_count: pon_snap.pond?.tcont_count ?? null,
 		vlan_ids: pon_snap.pond?.vlan_ids ?? null,
+		mcast_vlan_ids: pon_snap.pond?.multicast_vlan_ids ?? null,
+		igmp_vlan_ids: pon_snap.pond?.igmp_upstream_vlan_ids ?? null,
+		iptv_cfg: {
+			enabled: iptv_cfg.enabled,
+			mode: iptv_cfg.mode,
+			vlan_id: iptv_ctrl_vid,
+			mcast_vlan: iptv_mcast_vid
+		},
 		ploam_rx: pon_snap.driver?.ploam_rx_cnt ?? null,
 		ploam_tx: pon_snap.driver?.ploam_tx_cnt ?? null,
 		omci_rx: pon_snap.driver?.omci_rx_cnt ?? null,
