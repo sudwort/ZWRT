@@ -12,9 +12,11 @@ on:
           - iptv
           - pure
   schedule:
-    # UTC 00:00 every day (Beijing time 08:00).
+    # UTC 19:17 every day (Beijing time 03:17, next day).
+    # Deliberately off the top of the hour: GitHub's scheduler is heavily
+    # congested on the hour and queued schedule events may be dropped.
     # Skips the build when upstream master is unchanged.
-    - cron: '0 0 * * *'
+    - cron: '17 19 * * *'
 
 permissions:
   contents: write
