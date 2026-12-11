@@ -240,6 +240,22 @@ jobs:
           path: out/
           retention-days: 30
 
+      - name: Publish Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: sg350h-iptv-r${{ github.run_number }}
+          name: PonWrt SG350H IPTV #${{ github.run_number }}
+          body: |
+            PonWrt for ZTE SG350H (variant=iptv) - ${{ env.ARTIFACT }}
+            Upstream ZWRT commit: ${{ needs.check.outputs.sha }}
+            Built by GitHub Actions run #${{ github.run_number }}
+            Includes: MaoFan theme + custom PonWrt dashboard + IPTV packages
+          files: |
+            out/*.bin
+            out/*.itb
+            out/SHA256SUMS.txt
+          fail_on_unmatched_files: false
+
   record:
     needs: [check, build]
     if: success() && needs.check.outputs.should_build == 'true'
