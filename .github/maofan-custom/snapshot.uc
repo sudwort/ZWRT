@@ -97,6 +97,16 @@ for (let w in wan_info.wans) {
 if (have_counters)
 	counters = { rx: sum_rx, tx: sum_tx };
 
+// PON 桥接猫：br-pon-* 的 netdev 计数在硬件转发下不增长，真实宽带流量走 lan1。
+// lan1.tx = 宽带下行（光猫→路由器），lan1.rx = 宽带上行（路由器→光猫），与 WAN 方向相反。
+let wanfix_rx = num('/sys/class/net/lan1/statistics/tx_bytes');
+let wanfix_tx = num('/sys/class/net/lan1/statistics/rx_bytes');
+if (type(dev) == 'string' && match(dev, /^br-pon-/) && wanfix_rx != null && wanfix_tx != null) {
+	counters = { rx: wanfix_rx, tx: wanfix_tx };
+	for (let wfk in wan_counters)
+		wan_counters[wfk] = { rx: wanfix_rx, tx: wanfix_tx };
+}
+
 let proc_stat = split(trim(fs.readfile('/proc/stat') ?? ''), '\n');
 let cpu_line = proc_stat[0] ?? '';
 let ticks = map(split(trim(cpu_line), /\s+/), v => +v);
@@ -1247,6 +1257,7 @@ let response = {
 		temp_c: pon_snap.optical?.temp_c ?? null,
 		vcc_v: pon_snap.optical?.vcc_v ?? null,
 		bias_ma: pon_snap.optical?.tx_bias_ma ?? null,
+		chip: pon_snap.optical?.chip ?? null,
 		olt_vendor: pon_snap.pond?.olt_vendor_id ?? null,
 		onu_id_num: pon_snap.driver?.onu_id_num ?? null,
 		gem_count: pon_snap.pond?.gem_port_count ?? null,
