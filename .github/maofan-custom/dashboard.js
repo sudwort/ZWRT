@@ -2919,10 +2919,12 @@ function mount(root, api) {
 
 		var ponFeat = (latest && latest.pon) || {};
 		var ponLinkOk = ponFeat.state_num === 5 && ponFeat.los === '0';
+		var ponChip = ponFeat.chip || '—';
+		var ponCalibTxt = ponFeat.calib_status == null ? '' : (ponFeat.calib_status === 'already_calibrated' ? '已校准' : '未校准');
 		ui.featuresWrap.replaceChildren(
 			makeFeatTile('硬件转发', offText, offCls, 'PON 数据面硬件加速状态'),
 			makeFeatTile('PON 链路', ponLinkOk ? '已同步' : '异常', ponLinkOk ? 'is-on' : 'is-off', '光链路 ' + (ponFeat.mode || '') + ' · LOS=' + (ponFeat.los ?? '—')),
-			makeFeatTile('光模块', ponFeat.sn || '—', 'is-on', 'GN28L97 · 已校准')
+			makeFeatTile('光模块', ponChip, ponFeat.chip ? 'is-on' : 'is-off', 'SN ' + (ponFeat.sn || '—') + (ponCalibTxt ? ' · ' + ponCalibTxt : ''))
 		);
 		ui.featuresWrap.style.display = '';
 
