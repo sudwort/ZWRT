@@ -1215,7 +1215,7 @@ let iptv_cfg = {
 	mcast_vlan: cfg.get('zte_iptv', 'main', 'mcast_vlan') ?? null
 };
 function iptv_vid(v) {
-	let n = parseInt(v, 10);
+	let n = int(v);
 	return (n >= 1 && n <= 4094) ? n : null;
 }
 let iptv_ctrl_vid = iptv_vid(iptv_cfg.vlan_id);
