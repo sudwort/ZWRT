@@ -91,7 +91,8 @@ jobs:
           CONFIG_PACKAGE_dnsmasq-full=y
           CONFIG_PACKAGE_dnsmasq_full_nftset=y
           CONFIG_PACKAGE_kmod-inet-diag=y
-          CONFIG_PACKAGE_kmod-tun=y
+          # ZTE 平台没有 kmod-tun，TUN 由 kmod-npu-tun 提供（PROVIDES:=kmod-tun）
+          CONFIG_PACKAGE_kmod-npu-tun=y
           CONFIG_PACKAGE_kmod-nft-tproxy=y
           CONFIG_PACKAGE_kmod-nft-socket=y
           CONFIG_PACKAGE_ipset=y
@@ -107,8 +108,8 @@ jobs:
           echo "=== selected device ==="
           grep -E 'CONFIG_TARGET_zte_zx279133_DEVICE_' .config
           echo "=== openclash / kmod checks ==="
-          grep -E 'CONFIG_PACKAGE_(luci-app-openclash|kmod-inet-diag|kmod-tun|kmod-nft-tproxy|dnsmasq-full|dnsmasq_full_nftset|luci-compat|ruby|ruby-yaml)=y' .config || true
-          for sym in CONFIG_PACKAGE_luci-app-openclash CONFIG_PACKAGE_kmod-inet-diag CONFIG_PACKAGE_kmod-tun; do
+          grep -E 'CONFIG_PACKAGE_(luci-app-openclash|kmod-inet-diag|kmod-npu-tun|kmod-nft-tproxy|dnsmasq-full|dnsmasq_full_nftset|luci-compat|ruby|ruby-yaml)=y' .config || true
+          for sym in CONFIG_PACKAGE_luci-app-openclash CONFIG_PACKAGE_kmod-inet-diag CONFIG_PACKAGE_kmod-npu-tun; do
             if ! grep -q "^$sym=y" .config; then
               echo "ERROR: $sym was dropped by defconfig"
               exit 1
