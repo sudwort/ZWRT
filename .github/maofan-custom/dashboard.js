@@ -2973,8 +2973,17 @@ function mount(root, api) {
 			var s = await api.snapshot(askHistory);
 			if (myEpoch !== settingsEpoch)
 				return;
-			if (!s || !s.board || !s.wan)
+			if (!s || !s.board)
 				throw Error('数据接口不可用');
+			if (!s.wans || !Array.isArray(s.wans))
+				s.wans = [];
+			if (!s.wan)
+				s.wan = {
+					name: null, label: 'WAN', role: 'wan', bypass: false, up: false,
+					device: null, proto: null, ip: null, gateway: null, gateway_latency_ms: null,
+					dns: [], ipv6: null, ipv6_addr: null, ipv6_prefix: null,
+					online_count: 0, total_count: 0, multi: false, devices: [], pending: true
+				};
 			errorText = '';
 			s._previous = last;
 			updateView(s);
@@ -2992,13 +3001,17 @@ function mount(root, api) {
 				return;
 			errorText = '数据更新失败：' + (e.message || e);
 			if (latest) {
-				updateView(latest);
+				try { updateView(latest); } catch (_e) { }
 			} else {
-				root.replaceChildren(el('div', 'mf-notice warn', errorText));
+				var _note = root.querySelector('.mf-note');
+				if (_note)
+					_note.textContent = errorText;
+				else
+					root.replaceChildren(el('div', 'mf-notice warn', errorText));
 			}
 		} finally {
 			busy = false;
-			schedule(myEpoch !== settingsEpoch ? 80 : 3000);
+			schedule(myEpoch !== settingsEpoch ? 80 : (latest ? 3000 : 600));
 		}
 	}
 
