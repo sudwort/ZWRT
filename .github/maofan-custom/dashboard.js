@@ -2556,7 +2556,7 @@ function mount(root, api) {
 		setText(ui.wanIpLabel, 'PON 状态');
 		setText(ui.natTitleEl, 'PON 注册');
 		var _p = s.pon || {};
-		var ponReg = _p.state_num === 5 ? ('PON 已注册 · ' + (_p.mode || '')) : ('PON ' + (_p.state || '未注册'));
+		var ponReg = _p.state_num === 5 ? 'PON 已注册' : ('PON ' + (_p.state || '未注册'));
 		setText(ui.statusDevText, ponReg);
 		setText(ui.statusUptimeText, '已运行 ' + formatUptime(s.uptime));
 
@@ -2941,14 +2941,12 @@ function mount(root, api) {
 
 		var ponFeat = (latest && latest.pon) || {};
 		var ponLinkOk = ponFeat.state_num === 5 && ponFeat.los === '0';
-		var ponDrop = ponFeat.deact_cnt;
-		var ponDropTxt = ponDrop != null ? (ponDrop + ' 次') : '—';
-		var ponDropCls = ponDrop == null ? 'is-off' : (ponDrop > 0 ? 'is-warn' : 'is-on');
-		var ponDropTip = '去激活 ' + (ponDrop ?? '—') + ' 次 · O5 恢复 ' + (ponFeat.o5_recov ?? '—') + ' · FIFO 恢复 ' + (ponFeat.fifo_recov ?? '—');
+		var _ponModeMap = { gpon: 'GPON', epon: 'EPON', xgpon: 'XG-PON', xgspon: 'XGS-PON', '10g-epon': '10G-EPON', '10gepon': '10G-EPON', '10g_epon': '10G-EPON' };
+		var ponModeText = _ponModeMap[String(ponFeat.mode || '').toLowerCase()] || (ponFeat.mode ? String(ponFeat.mode).toUpperCase() : '—');
 		ui.featuresWrap.replaceChildren(
 			makeFeatTile('硬件转发', offText, offCls, 'PON 数据面硬件加速状态'),
 			makeFeatTile('PON 链路', ponLinkOk ? '已同步' : '异常', ponLinkOk ? 'is-on' : 'is-off', '光链路 ' + (ponFeat.mode || '') + ' · LOS=' + (ponFeat.los ?? '—')),
-			makeFeatTile('掉线次数', ponDropTxt, ponDropCls, ponDropTip)
+			makeFeatTile('PON 模式', ponModeText, 'is-on', 'SN: ' + (ponFeat.sn || '—'))
 		);
 		ui.featuresWrap.style.display = '';
 
