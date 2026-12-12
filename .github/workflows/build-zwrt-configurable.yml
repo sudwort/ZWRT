@@ -15,7 +15,7 @@ on:
     # UTC 19:17 every day (Beijing time 03:17, next day).
     # Deliberately off the top of the hour: GitHub's scheduler is heavily
     # congested on the hour and queued schedule events may be dropped.
-    # Skips the build when upstream master is unchanged.
+    # Skips the build when upstream next is unchanged.
     - cron: '17 19 * * *'
 
 permissions:
@@ -31,16 +31,16 @@ jobs:
       - name: Checkout fork (for last-built SHA file only)
         uses: actions/checkout@v4
 
-      - name: Resolve upstream master SHA
+      - name: Resolve upstream next SHA
         id: resolve
         run: |
-          SHA=$(git ls-remote https://github.com/fxfall/ZWRT.git refs/heads/master | awk '{print $1}')
+          SHA=$(git ls-remote https://github.com/fxfall/ZWRT.git refs/heads/next | awk '{print $1}')
           if [ -z "$SHA" ]; then
-            echo "Failed to resolve upstream master SHA" >&2
+            echo "Failed to resolve upstream next SHA" >&2
             exit 1
           fi
           echo "sha=$SHA" >> "$GITHUB_OUTPUT"
-          echo "Upstream master SHA: $SHA"
+          echo "Upstream next SHA: $SHA"
 
       - name: Decide whether to build
         id: decide
@@ -81,12 +81,12 @@ jobs:
           echo "=== stashed custom files ==="
           ls -l /tmp/maofan-custom/
 
-      - name: Sync to latest UPSTREAM master
+      - name: Sync to latest UPSTREAM next
         id: upstream
         run: |
           git remote add upstream https://github.com/fxfall/ZWRT.git
-          git fetch --depth 1 upstream master
-          git checkout -B build upstream/master
+          git fetch --depth 1 upstream next
+          git checkout -B build upstream/next
           echo "=== building upstream commit ==="
           git log --oneline -1
           echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
