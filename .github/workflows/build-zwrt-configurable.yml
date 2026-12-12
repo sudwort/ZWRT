@@ -152,6 +152,18 @@ jobs:
           sha256sum "$JS" "$CSS" "$UC"
           echo "=== css version marker ==="
           grep -o "dashboard.css?v=[^']*" "$JS" | head -1
+          # Activate MaoFan as the default theme on first boot (upstream uci-defaults
+          # only registers the theme and deliberately preserves the previous choice).
+          ACT=package/maofan/luci-theme-maofan/root/etc/uci-defaults/40-activate-maofan
+          cat > "$ACT" <<'UCIEOF'
+          #!/bin/sh
+          uci -q set luci.main.mediaurlbase=/luci-static/maofan
+          uci -q commit luci
+          exit 0
+          UCIEOF
+          chmod +x "$ACT"
+          echo "=== theme activation uci-defaults ==="
+          cat "$ACT"
 
       - name: Configure (variant ${{ inputs.variant || 'iptv' }})
         working-directory: /mnt/zwrt
