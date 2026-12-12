@@ -165,6 +165,24 @@ jobs:
           echo "=== theme activation uci-defaults ==="
           cat "$ACT"
 
+      - name: Drop phantom VID 1 from OMCI VLAN discovery
+        working-directory: /mnt/zwrt
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path('package/zte/zte-pon-tools/src/omci_flow.c')
+          s = p.read_text()
+          old = ("\t\t\t\t\t\telse\n"
+                 "\t\t\t\t\t\t\tadd_vid_unique(ctx->unicast_vids, &ctx->unicast_vid_cnt, 16U, vid);")
+          new = ("\t\t\t\t\t\telse if (vid != 1U)\n"
+                 "\t\t\t\t\t\t\tadd_vid_unique(ctx->unicast_vids, &ctx->unicast_vid_cnt, 16U, vid);")
+          if s.count(old) != 1:
+              raise SystemExit('unexpected omci_flow.c layout; refusing to patch')
+          p.write_text(s.replace(old, new))
+          print('patched: skip phantom VID 1 in ME84-derived unicast VLAN list')
+          PY
+          grep -n -A2 -B2 'else if (vid != 1U)' package/zte/zte-pon-tools/src/omci_flow.c
+
       - name: Configure (variant ${{ inputs.variant || 'iptv' }})
         working-directory: /mnt/zwrt
         run: |
