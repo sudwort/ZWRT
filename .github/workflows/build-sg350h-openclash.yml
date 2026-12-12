@@ -103,6 +103,11 @@ jobs:
           CONFIG_PACKAGE_unzip=y
           CONFIG_PACKAGE_ruby=y
           CONFIG_PACKAGE_ruby-yaml=y
+          # aarch64 上 YJIT 默认开启，会引入 PKG_BUILD_DEPENDS=rust/host，
+          # 而 rust-1.96.0 的 ci-llvm 预编译包在 ci-artifacts 上 404，构建必挂。
+          # 关掉 YJIT/ZJIT，ruby 保持纯解释器即可（路由器上 JIT 也没收益）。
+          # CONFIG_RUBY_ENABLE_YJIT is not set
+          # CONFIG_RUBY_ENABLE_ZJIT is not set
           EOF
           make defconfig
           echo "=== selected device ==="
@@ -116,6 +121,12 @@ jobs:
             fi
           done
           echo "ALL_REQUIRED_PACKAGES_PRESENT"
+          if grep -qE '^CONFIG_RUBY_ENABLE_(YJIT|ZJIT)=y' .config; then
+            echo "ERROR: ruby YJIT/ZJIT got re-enabled by defconfig, it pulls rust/host which is broken upstream"
+            grep -E '^CONFIG_RUBY_ENABLE_(YJIT|ZJIT)=' .config
+            exit 1
+          fi
+          echo "RUBY_JIT_DISABLED_OK"
 
       - name: Cache downloads
         uses: actions/cache@v4
