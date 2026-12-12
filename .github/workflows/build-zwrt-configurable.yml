@@ -137,7 +137,7 @@ jobs:
           echo "=== maofan packages ==="
           ls -1 package/maofan/
 
-      - name: Apply custom MaoFan dashboard (PonWrt)
+      - name: Apply custom MaoFan dashboard
         working-directory: /mnt/zwrt
         run: |
           CUSTOM=/tmp/maofan-custom
@@ -152,23 +152,6 @@ jobs:
           sha256sum "$JS" "$CSS" "$UC"
           echo "=== css version marker ==="
           grep -o "dashboard.css?v=[^']*" "$JS" | head -1
-
-      - name: Brand firmware as PonWrt
-        working-directory: /mnt/zwrt
-        run: |
-          cat > package/base-files/files/etc/banner <<'EOF'
-           ____            _   __        __
-          |  _ \ ___  _ __| |_ \ \      / /_
-          | |_) / _ \| '__| __|\ \ /\ / / '_ \
-          |  __/ (_) | |  | |_  \ V  V /| (_) |
-          |_|   \___/|_|   \__|  \_/\_/  \___/
-          ------------------------------------------------------
-           %D %V, %C | PonWrt for ZTE SG350H
-          ------------------------------------------------------
-
-          EOF
-          echo "=== new banner ==="
-          cat package/base-files/files/etc/banner
 
       - name: Configure (variant ${{ inputs.variant || 'iptv' }})
         working-directory: /mnt/zwrt
@@ -203,14 +186,11 @@ jobs:
             echo "ARTIFACT=zwrt-sg350h-pure-upstream" >> "$GITHUB_ENV"
           fi
           make defconfig
-          # Branding: override distribution name shown in boot banner, /etc/openwrt_release, LuCI
-          # Injected after defconfig so the values are not reset.
-          sed -i '/^CONFIG_VERSION_DIST=/d' .config
-          echo 'CONFIG_VERSION_DIST="PonWrt"' >> .config
+          # Branding: keep upstream official identity (ZWRT) from include/version.mk
           echo "=== selected profile ==="
           grep -E 'CONFIG_TARGET_zte_zx279133_DEVICE_star_sg350h|CONFIG_TARGET_ROOTFS_INITRAMFS' .config
-          echo "=== branding ==="
-          grep -E 'CONFIG_VERSION_DIST' .config
+          echo "=== branding (upstream official) ==="
+          grep -E 'CONFIG_VERSION_DIST' .config || true
           echo "=== iptv packages (if any) ==="
           grep -iE 'iptv|omcproxy|zte-iptv-msd' .config || true
 
@@ -246,12 +226,12 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: sg350h-iptv-r${{ github.run_number }}
-          name: PonWrt SG350H IPTV #${{ github.run_number }}
+          name: ZWRT SG350H IPTV #${{ github.run_number }}
           body: |
-            PonWrt for ZTE SG350H (variant=iptv) - ${{ env.ARTIFACT }}
+            ZWRT for ZTE SG350H (variant=iptv) - ${{ env.ARTIFACT }}
             Upstream ZWRT commit: ${{ needs.check.outputs.sha }}
             Built by GitHub Actions run #${{ github.run_number }}
-            Includes: MaoFan theme + custom PonWrt dashboard + IPTV packages
+            Includes: MaoFan theme + custom dashboard + IPTV packages
           files: |
             out/*.bin
             out/*.itb
