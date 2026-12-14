@@ -764,7 +764,7 @@ function mount(root, api) {
 
 	var css = document.createElement('link');
 	css.rel = 'stylesheet';
-	css.href = (typeof L !== 'undefined' ? L.resource() : '/resources') + '/maofan/dashboard.css?v=' + VERSION + '-12';
+	css.href = (typeof L !== 'undefined' ? L.resource() : '/resources') + '/maofan/dashboard.css?v=' + VERSION + '-13';
 	document.head.appendChild(css);
 	root.classList.add('mf-dashboard');
 
@@ -1631,16 +1631,49 @@ function mount(root, api) {
 				updateModal.open(latestUpdateInfo);
 		};
 		var topLeft = add(el('div', 'mf-top-left'), [modelEl, updatePill]);
-		var rebootBtn = button('重启光猫', async function() {
-			try {
-				await api.reboot();
-			} catch (e) {
-				errorText = '重启失败：' + (e.message || e);
-				if (latest)
-					updateView(latest);
-			}
-		}, 'mf-btn mf-primary mf-reboot-btn', 'reboot');
-		var top = add(el('div', 'mf-top'), [topLeft, rebootBtn]);
+		var top = add(el('div', 'mf-top'), [topLeft]);
+
+		// Reboot control lives in the global header next to theme switch / settings gear.
+		// The header is rendered by the theme before this view mounts, so we can inject
+		// a gear-styled icon button into .mf-foot-actions. Only mounted on the dashboard.
+		(function injectHeaderReboot() {
+			var actions = document.querySelector('header .mf-foot-actions');
+			if (!actions || document.getElementById('mf-header-reboot')) return;
+			var btn = document.createElement('button');
+			btn.type = 'button';
+			btn.id = 'mf-header-reboot';
+			btn.className = 'mf-foot-icon-btn mf-header-reboot';
+			btn.title = '重启光猫';
+			btn.setAttribute('aria-label', '重启光猫');
+			var svg = document.createElementNS(SVG_NS, 'svg');
+			svg.setAttribute('viewBox', '0 0 24 24');
+			svg.setAttribute('aria-hidden', 'true');
+			var path = document.createElementNS(SVG_NS, 'path');
+			path.setAttribute('d', ICONS.reboot);
+			svg.appendChild(path);
+			btn.appendChild(svg);
+			btn.addEventListener('click', async function() {
+				if (!window.confirm('确定要重启光猫吗？重启过程中请勿断电，设备将暂时离线约 1-2 分钟。'))
+					return;
+				btn.disabled = true;
+				btn.classList.add('is-busy');
+				try {
+					await api.reboot();
+				} catch (e) {
+					errorText = '重启失败：' + (e.message || e);
+					if (latest)
+						updateView(latest);
+					btn.disabled = false;
+					btn.classList.remove('is-busy');
+				}
+			});
+			// place before the settings gear so order is: reboot, gear, collapse
+			var gear = document.getElementById('mf-settings-trigger');
+			if (gear && gear.parentNode === actions)
+				actions.insertBefore(btn, gear);
+			else
+				actions.appendChild(btn);
+		})();
 
 		// Status banner
 		var statusDot = el('span', 'mf-pulse-dot');
