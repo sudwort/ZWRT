@@ -1991,7 +1991,7 @@ function mount(root, api) {
 		var featuresWrap = el('div', 'mf-features-row');
 
 		add(hwCard, [
-			cardHeader('router', '光猫状态', ''),
+			cardHeader('router', '设备状态', ''),
 			hwCpuRow,
 			hwMemRow,
 			hwStorageRow,
@@ -2578,7 +2578,7 @@ function mount(root, api) {
 			ui.errorEl.style.display = 'none';
 		}
 
-		// IPTV multicast status bar in 光猫状态 card (mcast VLAN rx delta) — bridge ONU
+		// IPTV multicast status bar in 设备状态 card (mcast VLAN rx delta) — bridge ONU
 		var ponNow = s.pon || {};
 		var biz = ponNow.biz || {};
 		var iptvRx = biz.iptv && biz.iptv.rx;
