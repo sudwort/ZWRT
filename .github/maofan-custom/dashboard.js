@@ -764,7 +764,7 @@ function mount(root, api) {
 
 	var css = document.createElement('link');
 	css.rel = 'stylesheet';
-	css.href = (typeof L !== 'undefined' ? L.resource() : '/resources') + '/maofan/dashboard.css?v=' + VERSION + '-9';
+	css.href = (typeof L !== 'undefined' ? L.resource() : '/resources') + '/maofan/dashboard.css?v=' + VERSION + '-10';
 	document.head.appendChild(css);
 	root.classList.add('mf-dashboard');
 
@@ -1658,44 +1658,6 @@ function mount(root, api) {
 		var errorEl = el('div', 'mf-notice warn', '');
 		errorEl.style.display = 'none';
 
-		// IPTV multicast KPI card (bridge ONU): shows whether pon.24 is streaming
-		var connCard = el('section', 'mf-card mf-kpi');
-		connCard.title = 'IPTV 组播VLAN24实时推流状态';
-		var connHead = add(el('div', 'mf-kpi-head'), [
-			icon('signal', 'mf-kpi-ico'),
-			el('span', 'mf-kpi-title', 'IPTV组播状态')
-		]);
-		var connNumEl = el('span', 'mf-kpi-num', '—');
-		var connMaxEl = el('span', 'mf-kpi-max', '');
-		var connValWrap = add(el('div', 'mf-kpi-val'), [connNumEl, connMaxEl]);
-		var connFill = el('div', 'mf-bar-fill mf-bar-down');
-		var connPctEl = el('span', 'mf-bar-pct', '—');
-		var connBarWrap = add(el('div', 'mf-bar-row'), [
-			add(el('div', 'mf-bar-track'), [connFill]),
-			connPctEl
-		]);
-		add(connCard, [connHead, connValWrap, connBarWrap]);
-
-		// PON registration KPI card (bridge ONU)
-		var natCard = el('section', 'mf-card mf-kpi');
-		var natBtn = button('刷新', triggerNat, 'mf-btn mf-btn-xs', 'refresh');
-		natBtn.style.display = 'none';
-		var natTitleEl = el('span', 'mf-kpi-title', 'PON 注册');
-		var natHead = add(el('div', 'mf-kpi-head'), [
-			icon('signal', 'mf-kpi-ico'),
-			natTitleEl
-		]);
-		var natBadge = el('span', 'mf-badge muted', '检测中');
-		var natValWrap = add(el('div', 'mf-kpi-val mf-kpi-badge-wrap'), [natBadge]);
-		var natNote = el('span', 'mf-note', 'OLT / ONU');
-		var natFoot = add(el('div', 'mf-nat-foot'), [natNote]);
-		add(natCard, [natHead, natValWrap, natFoot]);
-
-		var metrics = add(el('div', 'mf-metrics'), [
-			connCard,
-			natCard
-		]);
-
 		// Full-width Hardware Ports Strip Card (Ethernet + USB)
 		var portsCard = el('section', 'mf-card mf-ports-bar-card');
 		var portsActivePill = el('span', 'mf-pill-muted', '');
@@ -2005,6 +1967,20 @@ function mount(root, api) {
 			tempVal
 		]);
 
+		// IPTV multicast status bar: same style as temperature bar
+		var iptvFill = el('div', 'mf-tempbar-fill is-idle');
+		var iptvTrack = add(el('div', 'mf-tempbar-track'), [iptvFill]);
+		var iptvVal = el('strong', 'mf-tempbar-val', '—');
+		var iptvSub = el('span', 'mf-tempbar-sub', '');
+		var hwIptvBlock = add(el('div', 'mf-hw-row mf-hw-temp-grid mf-hw-iptv-grid'), [
+			add(el('div', 'mf-tempbar-label'), [
+				el('span', 'mf-hw-label', 'IPTV组播'),
+				iptvSub
+			]),
+			iptvTrack,
+			iptvVal
+		]);
+
 		var featuresWrap = el('div', 'mf-features-row');
 
 		add(hwCard, [
@@ -2013,6 +1989,7 @@ function mount(root, api) {
 			hwMemRow,
 			hwStorageRow,
 			hwTempBlock,
+			hwIptvBlock,
 			featuresWrap
 		]);
 
@@ -2045,18 +2022,20 @@ function mount(root, api) {
 			quickCard
 		]);
 
-		// Top info row: optical (PON) info + system info, side by side
+		// Top info row: system info (left) + optical (PON) info (right), side by side
 		var rowMid = add(el('div', 'mf-row-mid mf-top-info-row'), [
-			internetCard,
-			sysCard
+			sysCard,
+			internetCard
 		]);
 		devicesCard.style.display = 'none';
+		// Bottom row: router hardware (left) + OMCI/optical (right)
 		var rowBottom = add(el('div', 'mf-row-bottom is-aligned'), [
-			omciCard,
-			rightBottomCol
+			rightBottomCol,
+			omciCard
 		]);
 
-		add(root, [top, statusEl, errorEl, rowMid, portsCard, metrics, rowBottom]);
+		// Physical ports strip goes to the very bottom
+		add(root, [top, statusEl, errorEl, rowMid, rowBottom, portsCard]);
 
 		var overlayHelpers = {
 			icon: icon,
@@ -2090,16 +2069,6 @@ function mount(root, api) {
 			statusDevText: statusDevText,
 			statusUptimeText: statusUptimeText,
 			errorEl: errorEl,
-			connNum: connNumEl,
-			connMax: connMaxEl,
-			connFill: connFill,
-			connPct: connPctEl,
-			connCard: connCard,
-			natBadge: natBadge,
-			natNote: natNote,
-			natBtn: natBtn,
-			natCard: natCard,
-			natTitleEl: natTitleEl,
 			portsCard: portsCard,
 			portsActivePill: portsActivePill,
 			hwPortsRow: hwPortsRow,
@@ -2156,6 +2125,10 @@ function mount(root, api) {
 			tempVal: tempVal,
 			tempSub: tempSub,
 			tempBlock: hwTempBlock,
+			iptvFill: iptvFill,
+			iptvVal: iptvVal,
+			iptvSub: iptvSub,
+			iptvBlock: hwIptvBlock,
 			featuresWrap: featuresWrap,
 			wifiCard: wifiCard,
 			wifiListEl: wifiListEl,
@@ -2583,7 +2556,6 @@ function mount(root, api) {
 		}
 		setText(ui.statusWanText, statusWanText);
 		setText(ui.wanIpLabel, 'PON 状态');
-		setText(ui.natTitleEl, 'PON 注册');
 		var _p = s.pon || {};
 		var ponReg = _p.state_num === 5 ? 'PON 已注册' : ('PON ' + (_p.state || '未注册'));
 		setText(ui.statusDevText, ponReg);
@@ -2596,7 +2568,7 @@ function mount(root, api) {
 			ui.errorEl.style.display = 'none';
 		}
 
-		// KPI: IPTV multicast (mcast VLAN rx delta) — bridge ONU
+		// IPTV multicast status bar in 光猫状态 card (mcast VLAN rx delta) — bridge ONU
 		var ponNow = s.pon || {};
 		var biz = ponNow.biz || {};
 		var iptvRx = biz.iptv && biz.iptv.rx;
@@ -2608,30 +2580,18 @@ function mount(root, api) {
 				iptvRate = (iptvRx - pRx) * 8 / dtI;
 		}
 		var streaming = iptvRate != null && iptvRate > 100000;
-		// Keep the card title in sync with the device's actual multicast VLAN
 		var mcastVidNow = (ponNow.iptv_cfg && ponNow.iptv_cfg.mcast_vlan != null)
 			? ponNow.iptv_cfg.mcast_vlan : null;
-		ui.connCard.title = mcastVidNow != null
-			? ('IPTV 组播VLAN' + mcastVidNow + '实时推流状态')
-			: 'IPTV 组播实时推流状态';
-		setText(ui.connNum, iptvRate == null ? '—' : (iptvRate / 1000000).toFixed(2));
-		setText(ui.connMax, iptvRate == null ? '' : ' Mbps');
 		var iPct = iptvRate == null ? 0 : Math.min(100, iptvRate / 5000000 * 100);
-		ui.connFill.style.width = Math.max(iPct > 0 ? 2 : 0, iPct).toFixed(1) + '%';
-		ui.connFill.className = 'mf-bar-fill ' + (streaming ? 'mf-bar-down' : 'mf-bar-warn');
-		setText(ui.connPct, streaming ? '推流中' : (iptvRate == null ? '—' : '空闲'));
-
-		// KPI: PON registration badge
-		var ponOk = ponNow.state_num === 5 && ponNow.los === '0';
-		var regInfo = ponOk
-			? { text: '已注册 · O5', cls: 'ok' }
-			: { text: (ponNow.state || '未注册'), cls: 'danger' };
-		ui.natBadge.className = 'mf-badge ' + regInfo.cls;
-		setText(ui.natBadge, regInfo.text);
-		var oltTxt = ponNow.olt_vendor ? ('OLT ' + ponNow.olt_vendor) : 'PON';
-		var onuTxt = ponNow.onu_id_num != null ? ('ONU ' + ponNow.onu_id_num) : '';
-		setText(ui.natNote, [oltTxt, onuTxt].filter(Boolean).join(' · '));
-		ui.natCard.title = 'LOID ' + (ponNow.loid || '—') + ' · SN ' + (ponNow.sn || '—');
+		ui.iptvFill.style.width = Math.max(iPct > 0 ? 3 : 0, iPct).toFixed(1) + '%';
+		ui.iptvFill.className = 'mf-tempbar-fill' + (streaming ? '' : ' is-idle');
+		ui.iptvVal.className = 'mf-tempbar-val' + (streaming ? ' tone-ok' : '');
+		setText(ui.iptvVal, iptvRate == null ? '—' : (streaming ? '推流中' : '空闲'));
+		var mcastTxt = mcastVidNow != null ? ('VLAN ' + mcastVidNow) : '组播';
+		setText(ui.iptvSub, iptvRate == null ? mcastTxt
+			: (mcastTxt + ' · ' + (iptvRate / 1000000).toFixed(2) + ' Mbps'));
+		ui.iptvBlock.title = 'IPTV 组播实时推流状态' + (mcastVidNow != null ? ('（' + mcastTxt + '）') : '')
+			+ '\n速率：' + (iptvRate == null ? '未知' : (iptvRate / 1000000).toFixed(2) + ' Mbps');
 
 		// OMCI / optical alarm fields (bridge ONU)
 		var op = ponNow;
