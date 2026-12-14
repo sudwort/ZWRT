@@ -764,7 +764,7 @@ function mount(root, api) {
 
 	var css = document.createElement('link');
 	css.rel = 'stylesheet';
-	css.href = (typeof L !== 'undefined' ? L.resource() : '/resources') + '/maofan/dashboard.css?v=' + VERSION + '-10';
+	css.href = (typeof L !== 'undefined' ? L.resource() : '/resources') + '/maofan/dashboard.css?v=' + VERSION + '-11';
 	document.head.appendChild(css);
 	root.classList.add('mf-dashboard');
 
@@ -1647,12 +1647,16 @@ function mount(root, api) {
 		var statusWanText = el('strong', '', '网络检测中');
 		var statusDevText = el('span', '', 'PON 检测中');
 		var statusUptimeText = el('span', '', '已运行 —');
+		var statusOtaBtn = button('在线升级', function() {
+			location.href = '/cgi-bin/luci/admin/system/zwrt-ota';
+		}, 'mf-status-ota', 'reboot');
 		var statusEl = add(el('div', 'mf-status'), [
 			add(el('span', 'mf-status-item'), [statusDot, statusWanText]),
 			el('span', 'mf-status-sep', ''),
 			add(el('span', 'mf-status-item'), [icon('devices', 'mf-status-ico'), statusDevText]),
 			el('span', 'mf-status-sep', ''),
-			add(el('span', 'mf-status-item'), [icon('clock', 'mf-status-ico'), statusUptimeText])
+			add(el('span', 'mf-status-item'), [icon('clock', 'mf-status-ico'), statusUptimeText]),
+			statusOtaBtn
 		]);
 
 		var errorEl = el('div', 'mf-notice warn', '');
@@ -1908,8 +1912,11 @@ function mount(root, api) {
 		}
 		var omciCntVal = omciRow('PLOAM 收发', 'clock');
 		var omciOmciVal = omciRow('OMCI 收发', 'devices');
-		var omciMcastVal = omciRow('组播 VLAN', 'signal');
 		var omciBiasVal = omciRow('偏置电流', 'signal');
+		var omciLockVal = omciRow('链路锁定', 'signal');
+		var omciOnuVal = omciRow('ONU ID', 'info');
+		var omciOltVal = omciRow('OLT 厂商', 'devices');
+		var omciReliableVal = omciRow('可靠性计数', 'clock');
 		var omciAlarmVal = omciRow('链路告警', 'alert');
 
 		add(omciCard, [omciHead, omciGrid, omciRows]);
@@ -2135,13 +2142,16 @@ function mount(root, api) {
 			quickCard: quickCard,
 			omciCard: omciCard,
 			omciVlanVal: omciVlanVal,
-			omciMcastVal: omciMcastVal,
 			omciCalibVal: omciCalibVal,
 			omciLoidVal: omciLoidVal,
 			omciGemVal: omciGemVal,
 			omciCntVal: omciCntVal,
 			omciOmciVal: omciOmciVal,
 			omciBiasVal: omciBiasVal,
+			omciLockVal: omciLockVal,
+			omciOnuVal: omciOnuVal,
+			omciOltVal: omciOltVal,
+			omciReliableVal: omciReliableVal,
 			omciAlarmVal: omciAlarmVal
 		};
 		return ui;
@@ -2598,19 +2608,6 @@ function mount(root, api) {
 		var omciOk = ponNow.state_num === 5 && ponNow.los === '0';
 		ui.omciCard.classList.toggle('is-alarm', !omciOk);
 		setText(ui.omciVlanVal, (op.vlan_ids && op.vlan_ids.length) ? op.vlan_ids.join(' / ') : '—');
-		// Multicast VLAN: OLT-delivered list plus the locally configured one.
-		// The local mcast_vlan (e.g. 24) is a /etc/config/zte_iptv setting — it is
-		// NOT part of the OLT VLAN list, so it must be shown separately.
-		var mcastParts = [];
-		if (op.mcast_vlan_ids && op.mcast_vlan_ids.length)
-			mcastParts.push(op.mcast_vlan_ids.join(' / '));
-		var localMcast = (op.iptv_cfg && op.iptv_cfg.mcast_vlan != null) ? op.iptv_cfg.mcast_vlan : null;
-		if (localMcast != null)
-			mcastParts.push((mcastParts.length ? '本地 ' : '') + localMcast);
-		setText(ui.omciMcastVal, mcastParts.length ? mcastParts.join(' · ') : '—');
-		ui.omciMcastVal.title = localMcast != null
-			? ('组播 VLAN ' + localMcast + ' 来自本机 zte_iptv 配置，非 OLT 下发')
-			: 'OLT 下发的组播 VLAN';
 		setText(ui.omciCalibVal, op.calib_status === 'already_calibrated' ? '已校准' : (op.calib_status || '未校准'));
 		ui.omciCalibVal.classList.toggle('is-ok', op.calib_status === 'already_calibrated');
 		setText(ui.omciLoidVal, op.loid || '—');
@@ -2618,6 +2615,14 @@ function mount(root, api) {
 		setText(ui.omciCntVal, (op.ploam_rx != null ? String(op.ploam_rx) : '—') + ' / ' + (op.ploam_tx != null ? String(op.ploam_tx) : '—'));
 		setText(ui.omciOmciVal, (op.omci_rx != null ? String(op.omci_rx) : '—') + ' / ' + (op.omci_tx != null ? String(op.omci_tx) : '—'));
 		setText(ui.omciBiasVal, op.bias_ma != null ? (Number(op.bias_ma).toFixed(1) + ' mA') : '—');
+		setText(ui.omciLockVal, op.lock_cnt != null ? (op.lock_cnt + ' 项已锁定') : '—');
+		setText(ui.omciOnuVal, op.onu_id || (op.onu_id_num != null ? String(op.onu_id_num) : '—'));
+		setText(ui.omciOltVal, op.olt_vendor || '—');
+		var reliableParts = [];
+		if (op.deact_cnt != null) reliableParts.push('去激活 ' + op.deact_cnt);
+		if (op.o5_recov != null) reliableParts.push('O5恢复 ' + op.o5_recov);
+		if (op.fifo_recov != null) reliableParts.push('FIFO ' + op.fifo_recov);
+		setText(ui.omciReliableVal, reliableParts.length ? reliableParts.join(' · ') : '—');
 		var alarms = [];
 		if (op.los === '1') alarms.push('LOS');
 		if (op.o5_recov > 0) alarms.push('O5恢复×' + op.o5_recov);
