@@ -4058,3 +4058,23 @@ html[data-darkmode="true"] .mf-upg-log {
 		justify-content: flex-end;
 	}
 }
+
+.mf-fw-card {
+	display: flex;
+	flex-direction: column;
+}
+.mf-fw-body {
+	flex: 1;
+	display: flex;
+	align-items: center;
+	padding: 8px 0 12px;
+	min-height: 46px;
+}
+.mf-fw-body .mf-note {
+	font-size: 13px;
+	line-height: 1.5;
+}
+.mf-fw-card .mf-btn {
+	align-self: flex-start;
+	margin-top: auto;
+}
