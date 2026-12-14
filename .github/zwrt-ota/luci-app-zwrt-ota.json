@@ -1,0 +1,15 @@
+{
+	"luci-app-zwrt-ota": {
+		"description": "ZWRT firmware OTA: check GitHub releases, verify SHA256 and sysupgrade",
+		"read": {
+			"ubus": {
+				"zwrt_ota": [ "info", "status" ]
+			}
+		},
+		"write": {
+			"ubus": {
+				"zwrt_ota": [ "start" ]
+			}
+		}
+	}
+}
