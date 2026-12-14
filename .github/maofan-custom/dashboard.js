@@ -764,7 +764,7 @@ function mount(root, api) {
 
 	var css = document.createElement('link');
 	css.rel = 'stylesheet';
-	css.href = (typeof L !== 'undefined' ? L.resource() : '/resources') + '/maofan/dashboard.css?v=' + VERSION + '-5';
+	css.href = (typeof L !== 'undefined' ? L.resource() : '/resources') + '/maofan/dashboard.css?v=' + VERSION + '-6';
 	document.head.appendChild(css);
 	root.classList.add('mf-dashboard');
 
@@ -1770,6 +1770,24 @@ function mount(root, api) {
 		var chartCtrl = createTrafficChart(chartWrap);
 		add(trafficCard, [add(el('div', 'mf-card-head'), [trafficHeadLeft, trafficTools]), chartWrap]);
 
+		// Firmware OTA card (replaces the inaccurate real-time traffic card)
+		var firmwareCard = el('section', 'mf-card mf-equal-card mf-fw-card');
+		var fwVersionEl = el('span', 'mf-note', '');
+		var fwHeadLeftFw = add(el('div', 'mf-card-title-left'), [
+			icon('reboot', 'mf-card-ico mf-down'),
+			el('h3', '', '固件升级')
+		]);
+		var fwStatePill = el('span', 'mf-pill-muted', '当前版本');
+		var fwBody = add(el('div', 'mf-fw-body'), [fwVersionEl]);
+		var fwBtn = button('检查更新并升级', function() {
+			location.href = '/cgi-bin/luci/admin/system/zwrt-ota';
+		}, 'mf-btn mf-btn-sm mf-primary', 'reboot');
+		add(firmwareCard, [
+			add(el('div', 'mf-card-head'), [fwHeadLeftFw, fwStatePill]),
+			fwBody,
+			fwBtn
+		]);
+
 		// Internet info card (aligned strictly to match Traffic chart height)
 		var internetCard = el('section', 'mf-card mf-equal-card mf-internet-card');
 		var wanTabsEl = el('div', 'mf-seg mf-seg-xs mf-wan-tabs');
@@ -2034,7 +2052,7 @@ function mount(root, api) {
 		]);
 
 		var rowMid = add(el('div', 'mf-row-mid'), [
-			trafficCard,
+			firmwareCard,
 			internetCard
 		]);
 		devicesCard.style.display = 'none';
@@ -2101,6 +2119,7 @@ function mount(root, api) {
 			usbStripEl: usbStripEl,
 			trafficSubEl: trafficSubEl,
 			trafficViewBtns: trafficViewBtns,
+			fwVersionEl: fwVersionEl,
 			chart: chartCtrl,
 			wanTabsEl: wanTabsEl,
 			wanProtoPill: wanProtoPill,
@@ -2525,6 +2544,7 @@ function mount(root, api) {
 
 		var modelName = (s.board && s.board.model) || 'OpenWrt';
 		setText(ui.modelEl, modelName);
+		setText(ui.fwVersionEl, (s.board && s.board.release) || '未知版本');
 		if (s.update)
 			maybeCheckUpdate(s.update);
 
