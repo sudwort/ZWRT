@@ -3330,9 +3330,12 @@ html[data-darkmode="true"] .mf-dot.is-down {
 }
 
 /* Temperature gradient bar: label | track | value */
+/* Aligned with .mf-hw-metric-grid: bar starts at 38+10+36+10=94px,
+   ends at W-114-10=W-124px. Use 84px label + 10px gap = 94px start,
+   and 124px value col + 10px gap = W-124 end (value right-aligned). */
 .mf-hw-temp-grid {
 	display: grid;
-	grid-template-columns: 38px minmax(0, 1fr) 62px;
+	grid-template-columns: 84px minmax(0, 1fr) 124px;
 	align-items: center;
 	gap: 10px;
 }
@@ -3382,9 +3385,9 @@ html[data-darkmode="true"] .mf-dot.is-down {
 .mf-tempbar-val.tone-danger { color: var(--mf-danger-fg); }
 .mf-tempbar-val.tone-ok { color: var(--mf-ok-fg); }
 
-/* IPTV multicast bar: wider label column + idle (not streaming) state */
+/* IPTV multicast bar: same 94px start / W-124 end as CPU/mem/storage bars */
 .mf-hw-iptv-grid {
-	grid-template-columns: 68px minmax(0, 1fr) 66px;
+	grid-template-columns: 84px minmax(0, 1fr) 124px;
 }
 .mf-hw-iptv-grid .mf-hw-label {
 	font-size: 12px;
