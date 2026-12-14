@@ -3342,6 +3342,19 @@ html[data-darkmode="true"] .mf-dot.is-down {
 }
 .mf-tempbar-val.tone-warn { color: var(--mf-warn-fg); }
 .mf-tempbar-val.tone-danger { color: var(--mf-danger-fg); }
+.mf-tempbar-val.tone-ok { color: var(--mf-ok-fg); }
+
+/* IPTV multicast bar: wider label column + idle (not streaming) state */
+.mf-hw-iptv-grid {
+	grid-template-columns: 68px minmax(0, 1fr) 66px;
+}
+.mf-hw-iptv-grid .mf-hw-label {
+	font-size: 12px;
+	white-space: nowrap;
+}
+.mf-tempbar-fill.is-idle {
+	background: linear-gradient(90deg, #94a3b8 0%, #cbd5e1 100%);
+}
 
 .mf-temp-grid {
 	display: grid;
