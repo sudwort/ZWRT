@@ -764,7 +764,7 @@ function mount(root, api) {
 
 	var css = document.createElement('link');
 	css.rel = 'stylesheet';
-	css.href = (typeof L !== 'undefined' ? L.resource() : '/resources') + '/maofan/dashboard.css?v=' + VERSION + '-8';
+	css.href = (typeof L !== 'undefined' ? L.resource() : '/resources') + '/maofan/dashboard.css?v=' + VERSION + '-9';
 	document.head.appendChild(css);
 	root.classList.add('mf-dashboard');
 
@@ -1663,7 +1663,7 @@ function mount(root, api) {
 		connCard.title = 'IPTV 组播VLAN24实时推流状态';
 		var connHead = add(el('div', 'mf-kpi-head'), [
 			icon('signal', 'mf-kpi-ico'),
-			el('span', 'mf-kpi-title', 'IPTV 组播')
+			el('span', 'mf-kpi-title', 'IPTV组播状态')
 		]);
 		var connNumEl = el('span', 'mf-kpi-num', '—');
 		var connMaxEl = el('span', 'mf-kpi-max', '');
@@ -1691,23 +1691,9 @@ function mount(root, api) {
 		var natFoot = add(el('div', 'mf-nat-foot'), [natNote]);
 		add(natCard, [natHead, natValWrap, natFoot]);
 
-		// System info KPI card (ZWRT firmware + kernel + target)
-		var sysCard = el('section', 'mf-card mf-kpi mf-sys-card');
-		var sysHead = add(el('div', 'mf-kpi-head'), [
-			icon('router', 'mf-kpi-ico mf-down'),
-			el('span', 'mf-kpi-title', '系统信息')
-		]);
-		var sysVerEl = el('span', 'mf-kpi-num mf-sys-ver', '—');
-		var sysKernelEl = el('span', 'mf-kpi-sub mf-sys-kernel', '');
-		var sysValWrap = add(el('div', 'mf-kpi-val mf-kpi-sys-val'), [sysVerEl]);
-		var sysNoteEl = el('div', 'mf-note mf-sys-note', '');
-		sysNoteEl.title = '';
-		add(sysCard, [sysHead, sysValWrap, sysKernelEl, sysNoteEl]);
-
 		var metrics = add(el('div', 'mf-metrics'), [
 			connCard,
-			natCard,
-			sysCard
+			natCard
 		]);
 
 		// Full-width Hardware Ports Strip Card (Ethernet + USB)
@@ -1764,22 +1750,28 @@ function mount(root, api) {
 		var chartCtrl = createTrafficChart(chartWrap);
 		add(trafficCard, [add(el('div', 'mf-card-head'), [trafficHeadLeft, trafficTools]), chartWrap]);
 
-		// Firmware OTA card (replaces the inaccurate real-time traffic card)
-		var firmwareCard = el('section', 'mf-card mf-equal-card mf-fw-card');
-		var fwVersionEl = el('span', 'mf-note', '');
-		var fwHeadLeftFw = add(el('div', 'mf-card-title-left'), [
-			icon('reboot', 'mf-card-ico mf-down'),
-			el('h3', '', '固件升级')
+		// System info card (internet-card row style) — replaces the OTA card slot
+		var sysCard = el('section', 'mf-card mf-equal-card mf-internet-card mf-sysinfo-card');
+		function sysInfoRow(label) {
+			var labelEl = el('span', 'mf-row-label', label);
+			var valEl = el('strong', 'mf-row-val', '—');
+			return { row: add(el('div', 'mf-row'), [labelEl, valEl]), valEl: valEl };
+		}
+		var sysModelRow = sysInfoRow('设备型号');
+		var sysFwRow = sysInfoRow('固件版本');
+		var sysKernelRow = sysInfoRow('内核版本');
+		var sysTimeRow = sysInfoRow('系统时间');
+		var sysUpRow = sysInfoRow('已启动');
+		var sysRows = add(el('div', 'mf-internet-rows'), [
+			sysModelRow.row,
+			sysFwRow.row,
+			sysKernelRow.row,
+			sysTimeRow.row,
+			sysUpRow.row
 		]);
-		var fwStatePill = el('span', 'mf-pill-muted', '当前版本');
-		var fwBody = add(el('div', 'mf-fw-body'), [fwVersionEl]);
-		var fwBtn = button('检查更新并升级', function() {
-			location.href = '/cgi-bin/luci/admin/system/zwrt-ota';
-		}, 'mf-btn mf-btn-sm mf-primary', 'reboot');
-		add(firmwareCard, [
-			add(el('div', 'mf-card-head'), [fwHeadLeftFw, fwStatePill]),
-			fwBody,
-			fwBtn
+		add(sysCard, [
+			cardHeader('router', '系统信息', ''),
+			sysRows
 		]);
 
 		// Internet info card (aligned strictly to match Traffic chart height)
@@ -1999,10 +1991,18 @@ function mount(root, api) {
 			storageValEl
 		]);
 
-		var tempGrid = el('div', 'mf-temp-grid');
+		// Temperature bar: label | gradient track | value (inline, like a gauge)
+		var tempFill = el('div', 'mf-tempbar-fill');
+		var tempTrack = add(el('div', 'mf-tempbar-track'), [tempFill]);
+		var tempVal = el('strong', 'mf-tempbar-val', '—');
+		var tempSub = el('span', 'mf-tempbar-sub', '');
 		var hwTempBlock = add(el('div', 'mf-hw-row mf-hw-temp-grid'), [
-			el('span', 'mf-hw-label', '温度'),
-			tempGrid
+			add(el('div', 'mf-tempbar-label'), [
+				el('span', 'mf-hw-label', '温度'),
+				tempSub
+			]),
+			tempTrack,
+			tempVal
 		]);
 
 		var featuresWrap = el('div', 'mf-features-row');
@@ -2045,9 +2045,10 @@ function mount(root, api) {
 			quickCard
 		]);
 
-		var rowMid = add(el('div', 'mf-row-mid'), [
-			firmwareCard,
-			internetCard
+		// Top info row: optical (PON) info + system info, side by side
+		var rowMid = add(el('div', 'mf-row-mid mf-top-info-row'), [
+			internetCard,
+			sysCard
 		]);
 		devicesCard.style.display = 'none';
 		var rowBottom = add(el('div', 'mf-row-bottom is-aligned'), [
@@ -2055,7 +2056,7 @@ function mount(root, api) {
 			rightBottomCol
 		]);
 
-		add(root, [top, statusEl, errorEl, metrics, rowMid, rowBottom, portsCard]);
+		add(root, [top, statusEl, errorEl, rowMid, portsCard, metrics, rowBottom]);
 
 		var overlayHelpers = {
 			icon: icon,
@@ -2099,9 +2100,6 @@ function mount(root, api) {
 			natBtn: natBtn,
 			natCard: natCard,
 			natTitleEl: natTitleEl,
-			sysVerEl: sysVerEl,
-			sysKernelEl: sysKernelEl,
-			sysNoteEl: sysNoteEl,
 			portsCard: portsCard,
 			portsActivePill: portsActivePill,
 			hwPortsRow: hwPortsRow,
@@ -2110,7 +2108,11 @@ function mount(root, api) {
 			usbStripEl: usbStripEl,
 			trafficSubEl: trafficSubEl,
 			trafficViewBtns: trafficViewBtns,
-			fwVersionEl: fwVersionEl,
+			sysModelVal: sysModelRow.valEl,
+			sysFwVal: sysFwRow.valEl,
+			sysKernelVal: sysKernelRow.valEl,
+			sysTimeVal: sysTimeRow.valEl,
+			sysUpVal: sysUpRow.valEl,
 			chart: chartCtrl,
 			wanTabsEl: wanTabsEl,
 			wanProtoPill: wanProtoPill,
@@ -2150,7 +2152,10 @@ function mount(root, api) {
 			storagePctEl: storagePctEl,
 			storageValEl: storageValEl,
 			storageFill: storageFill,
-			tempGrid: tempGrid,
+			tempFill: tempFill,
+			tempVal: tempVal,
+			tempSub: tempSub,
+			tempBlock: hwTempBlock,
 			featuresWrap: featuresWrap,
 			wifiCard: wifiCard,
 			wifiListEl: wifiListEl,
@@ -2536,14 +2541,19 @@ function mount(root, api) {
 		var modelName = (s.board && s.board.model) || 'OpenWrt';
 		var bd = s.board || {};
 		setText(ui.modelEl, modelName);
-		setText(ui.fwVersionEl, bd.release || '未知版本');
-		// System info KPI: short version as headline, kernel + revision below
-		var verShort = bd.version || (bd.release ? String(bd.release).replace(/\s+r\d.*$/, '') : '');
-		setText(ui.sysVerEl, verShort || '—');
-		setText(ui.sysKernelEl, bd.kernel ? ('Linux ' + bd.kernel) : '');
-		var sysDetail = [bd.revision, bd.system].filter(Boolean).join(' · ');
-		setText(ui.sysNoteEl, sysDetail || modelName);
-		ui.sysNoteEl.title = [bd.release, bd.system, bd.distribution].filter(Boolean).join('\n');
+		// System info card (internet-card row style)
+		setText(ui.sysModelVal, modelName);
+		setText(ui.sysFwVal, bd.release || '未知版本');
+		setText(ui.sysKernelVal, bd.kernel ? ('Linux ' + bd.kernel) : '—');
+		if (s.time) {
+			var sd = new Date(s.time * 1000);
+			var pad = function(n) { return String(n).padStart(2, '0'); };
+			setText(ui.sysTimeVal, sd.getFullYear() + '-' + pad(sd.getMonth() + 1) + '-' + pad(sd.getDate())
+				+ ' ' + pad(sd.getHours()) + ':' + pad(sd.getMinutes()) + ':' + pad(sd.getSeconds()));
+		} else {
+			setText(ui.sysTimeVal, '—');
+		}
+		setText(ui.sysUpVal, s.uptime != null ? formatUptime(s.uptime) : '—');
 		if (s.update)
 			maybeCheckUpdate(s.update);
 
@@ -2852,47 +2862,35 @@ function mount(root, api) {
 		if (usedStorageBytes != null && totalBytes)
 			ui.storageValEl.title = '已用 ' + core.bytes(usedStorageBytes) + ' · 剩余 ' + core.bytes(availBytes) + ' · 总计 ' + core.bytes(totalBytes);
 
-		// Temperature display: 'grid' (default classic 2-col) or 'stack' (B-mode aligned with CPU/Mem/Storage)
-		var tempLayout = (s.settings && s.settings.temp_layout === 'stack') ? 'stack' : 'grid';
+		// Temperature gradient bar: label | track | value (single inline gauge)
 		var temps = s.temperatures || { cpu: s.temperature, wifi: null, wifi_details: [] };
-		var tempNodes = [];
-		function makeTempGauge(gridLabel, stackLabel, val, tip) {
-			var lvl = val >= 75 ? 'danger' : (val >= 62 ? 'warn' : 'ok');
-			var pct = Math.max(8, Math.min(100, ((val - 20) / 70) * 100));
-			var fill = el('div', 'mf-temp-fill');
-			fill.style.clipPath = 'inset(0 ' + (100 - pct).toFixed(1) + '% 0 0 round 999px)';
-			var gauge;
-			if (tempLayout === 'stack') {
-				gauge = add(el('div', 'mf-temp-gauge tone-' + lvl), [
-					el('strong', 'mf-temp-v', val.toFixed(1) + '℃'),
-					add(el('div', 'mf-temp-track'), [fill]),
-					el('span', 'mf-temp-k', stackLabel)
-				]);
-			} else {
-				gauge = add(el('div', 'mf-temp-gauge tone-' + lvl), [
-					add(el('div', 'mf-temp-g-head'), [
-						el('span', 'mf-temp-k', gridLabel),
-						el('strong', 'mf-temp-v', val.toFixed(1) + '℃')
-					]),
-					add(el('div', 'mf-temp-track'), [fill])
-				]);
-			}
-			if (tip) gauge.title = tip;
-			return gauge;
-		}
-		if (temps.cpu != null)
-			tempNodes.push(makeTempGauge('CPU', 'CPU 核心', temps.cpu, 'CPU 传感器温度（健康区间 < 62℃）'));
-		if (temps.wifi != null) {
+		var cpuT = temps.cpu;
+		var wifiT = temps.wifi;
+		if (cpuT != null) {
+			var lvl = cpuT >= 75 ? 'danger' : (cpuT >= 62 ? 'warn' : 'ok');
+			var pct = Math.max(4, Math.min(100, ((cpuT - 20) / 70) * 100));
+			ui.tempFill.style.width = pct.toFixed(1) + '%';
+			ui.tempFill.className = 'mf-tempbar-fill tone-' + lvl;
+			setText(ui.tempVal, cpuT.toFixed(1) + '°C');
+			ui.tempVal.className = 'mf-tempbar-val tone-' + lvl;
 			var wTip = (temps.wifi_details || []).map(function(d) {
-				return d.band + ': ' + d.temp + '℃';
+				return d.band + ' ' + d.temp + '℃';
 			}).join(' · ');
-			tempNodes.push(makeTempGauge('Wi-Fi', 'Wi-Fi 射频', temps.wifi, (wTip ? (wTip + ' · ') : '') + '无线射频芯片温度'));
+			setText(ui.tempSub, 'CPU' + (wifiT != null ? (' · WiFi ' + wifiT.toFixed(0) + '℃') : ''));
+			ui.tempBlock.title = 'CPU 温度（健康区间 < 62℃）' + (wTip ? ('\nWi-Fi: ' + wTip) : '');
+		} else if (wifiT != null) {
+			var wPct = Math.max(4, Math.min(100, ((wifiT - 20) / 70) * 100));
+			ui.tempFill.style.width = wPct.toFixed(1) + '%';
+			ui.tempFill.className = 'mf-tempbar-fill';
+			setText(ui.tempVal, wifiT.toFixed(1) + '°C');
+			setText(ui.tempSub, 'Wi-Fi');
+			ui.tempBlock.title = 'Wi-Fi 射频温度';
+		} else {
+			ui.tempFill.style.width = '0%';
+			setText(ui.tempVal, '—');
+			setText(ui.tempSub, '');
+			ui.tempBlock.title = '此设备未提供温度';
 		}
-		if (!tempNodes.length)
-			tempNodes.push(el('span', 'mf-note', '此设备未提供温度'));
-		ui.hwCard.classList.toggle('is-temp-stack', tempLayout === 'stack');
-		ui.tempGrid.className = 'mf-temp-grid' + (tempLayout === 'stack' ? ' is-stack' : (tempNodes.length <= 1 ? ' is-single' : ''));
-		ui.tempGrid.replaceChildren.apply(ui.tempGrid, tempNodes);
 
 		// 3-column Acceleration, Congestion Control & FullCone status tiles (hw=green, sw/sfe=yellow, off=dashed gray)
 		var feat = s.features || {};
