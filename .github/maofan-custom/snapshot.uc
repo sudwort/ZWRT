@@ -1236,11 +1236,21 @@ let pon_biz = {
 	iptv_mcast_vid: iptv_mcast_vid
 };
 
+// Build tag stamped at compile time (e.g. sg350h-iptv-r20). Absent on
+// upstream/custom builds that don't inject it -> fall back to null.
+let build_tag = null;
+try {
+	let bt = fs.readfile('/usr/share/maofan/build_tag');
+	if (bt != null && length(trim(bt)))
+		build_tag = trim(bt);
+} catch (e) {}
+
 let response = {
 	time: now,
 	uptime: info.uptime,
 	board: {
 		model: clean_board_model(board),
+		buildtag: build_tag,
 		release: board.release?.description,
 		distribution: board.release?.distribution ?? null,
 		version: board.release?.version ?? null,
