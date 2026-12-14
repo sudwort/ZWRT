@@ -1,5 +1,5 @@
 'use strict';
-'require baseclass';
+'require view';
 'require rpc';
 'require ui';
 'require dom';
@@ -18,14 +18,14 @@ function el(tag, cls, text) {
 	return n;
 }
 
-return baseclass.extend({
+return view.extend({
 	title: _('固件在线升级'),
 
 	render: function() {
-		var view = el('div', 'cbi-section');
+		var root = el('div', 'cbi-section');
 		var desc = el('p', 'cbi-section-descr',
 			_('从 sudwort/ZWRT 的固件 Release 在线升级。固件会经过 SHA256 校验后刷入；升级过程需要设备能访问 GitHub（桥接模式下请先把 lan4 接到主路由），否则请改用电脑端一键升级脚本。'));
-		view.appendChild(desc);
+		root.appendChild(desc);
 
 		// current version
 		var curBox = el('div', 'cbi-section-node');
@@ -33,7 +33,7 @@ return baseclass.extend({
 		var curVer = el('span', null, _('读取中…'));
 		curBox.appendChild(curLabel);
 		curBox.appendChild(curVer);
-		view.appendChild(curBox);
+		root.appendChild(curBox);
 
 		// version select
 		var selBox = el('div', 'cbi-section-node');
@@ -49,7 +49,7 @@ return baseclass.extend({
 		selBox.appendChild(checkBtn);
 		var latestNote = el('span', 'cbi-section-descr', '');
 		selBox.appendChild(latestNote);
-		view.appendChild(selBox);
+		root.appendChild(selBox);
 
 		// options
 		var optBox = el('div', 'cbi-section-node');
@@ -68,13 +68,13 @@ return baseclass.extend({
 		mirrorLabel.appendChild(mirrorChk);
 		mirrorLabel.appendChild(document.createTextNode(' ' + _('优先使用国内镜像 ghfast.top（失败自动切换直连）')));
 		optBox.appendChild(mirrorLabel);
-		view.appendChild(optBox);
+		root.appendChild(optBox);
 
 		// start button
 		var startBtn = el('button', 'cbi-button cbi-button-positive', _('开始升级'));
 		startBtn.type = 'button';
 		startBtn.style.marginTop = '14px';
-		view.appendChild(startBtn);
+		root.appendChild(startBtn);
 
 		// progress
 		var progWrap = el('div', 'cbi-section-node');
@@ -93,7 +93,7 @@ return baseclass.extend({
 		progWrap.appendChild(barTrack);
 		progWrap.appendChild(pct);
 		progWrap.appendChild(logBox);
-		view.appendChild(progWrap);
+		root.appendChild(progWrap);
 
 		var pollTimer = null;
 		var running = false;
@@ -207,6 +207,6 @@ return baseclass.extend({
 			if (st && st.state === 'running') { renderState(st); poll(); }
 		}).catch(function() {});
 
-		return view;
+		return root;
 	}
 });
