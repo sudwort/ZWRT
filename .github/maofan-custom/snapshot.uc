@@ -1241,7 +1241,13 @@ let response = {
 	uptime: info.uptime,
 	board: {
 		model: clean_board_model(board),
-		release: board.release?.description
+		release: board.release?.description,
+		distribution: board.release?.distribution ?? null,
+		version: board.release?.version ?? null,
+		revision: board.release?.revision ?? null,
+		builddate: board.release?.builddate ?? null,
+		kernel: board.kernel ?? null,
+		system: board.system ?? null
 	},
 	wan: {
 		name: iface,
