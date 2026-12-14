@@ -305,6 +305,44 @@ html[data-darkmode="true"] .mf-dashboard {
 	opacity: 0.22;
 }
 
+/* Online-upgrade pill inside the status banner (harmonized with status color) */
+.mf-status-ota {
+	margin-left: auto;
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	padding: 5px 12px;
+	border: 1px solid currentColor;
+	border-radius: 999px;
+	background: transparent;
+	color: inherit;
+	font: inherit;
+	font-size: 12px;
+	font-weight: 600;
+	line-height: 1;
+	cursor: pointer;
+	opacity: 0.7;
+	transition: opacity 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease;
+}
+.mf-status-ota:hover {
+	opacity: 1;
+	border-width: 2px;
+	padding: 4px 11px;
+}
+.mf-status-ota:active {
+	transform: scale(0.96);
+}
+.mf-status-ota .mf-btn-ico {
+	width: 13px;
+	height: 13px;
+}
+
+@media (max-width: 520px) {
+	.mf-status-ota {
+		margin-left: 0;
+	}
+}
+
 .mf-pulse-dot {
 	width: 9px;
 	height: 9px;
