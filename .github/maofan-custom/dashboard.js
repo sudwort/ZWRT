@@ -2559,7 +2559,21 @@ function mount(root, api) {
 		setText(ui.modelEl, modelName);
 		// System info card (internet-card row style)
 		setText(ui.sysModelVal, modelName);
-		setText(ui.sysFwVal, bd.release || '未知版本');
+		// Prefer the compile-time build tag (e.g. sg350h-iptv-r20) so the final
+		// build number is visible; keep upstream release/revision in the hover title.
+		var fwTag = bd.buildtag || '';
+		var upstreamRel = bd.release || '';
+		setText(ui.sysFwVal, fwTag || upstreamRel || '未知版本');
+		var fwTitle = '';
+		if (fwTag && upstreamRel) {
+			fwTitle = upstreamRel + (bd.revision ? ' · ' + bd.revision : '');
+		} else if (bd.revision) {
+			fwTitle = bd.revision;
+		}
+		if (fwTitle)
+			ui.sysFwVal.setAttribute('title', fwTitle);
+		else
+			ui.sysFwVal.removeAttribute('title');
 		setText(ui.sysKernelVal, bd.kernel ? ('Linux ' + bd.kernel) : '—');
 		if (s.time) {
 			var sd = new Date(s.time * 1000);
