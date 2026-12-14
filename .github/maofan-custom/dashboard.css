@@ -2633,7 +2633,7 @@ html[data-darkmode="true"] .mf-dot.is-down {
 /* Bottom row: Online Devices + Router Hardware */
 .mf-row-bottom {
 	display: grid;
-	grid-template-columns: minmax(0, 1.72fr) minmax(305px, 1fr);
+	grid-template-columns: repeat(2, minmax(0, 1fr));
 	gap: 16px;
 	align-items: start;
 }
