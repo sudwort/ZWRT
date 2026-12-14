@@ -764,7 +764,7 @@ function mount(root, api) {
 
 	var css = document.createElement('link');
 	css.rel = 'stylesheet';
-	css.href = (typeof L !== 'undefined' ? L.resource() : '/resources') + '/maofan/dashboard.css?v=' + VERSION + '-6';
+	css.href = (typeof L !== 'undefined' ? L.resource() : '/resources') + '/maofan/dashboard.css?v=' + VERSION + '-7';
 	document.head.appendChild(css);
 	root.classList.add('mf-dashboard');
 
@@ -1658,24 +1658,6 @@ function mount(root, api) {
 		var errorEl = el('div', 'mf-notice warn', '');
 		errorEl.style.display = 'none';
 
-		// 4 KPI metric cards
-		function makeRateCard(title, iconName, colorCls, noteText) {
-			var c = el('section', 'mf-card mf-kpi');
-			var head = add(el('div', 'mf-kpi-head'), [
-				icon(iconName, 'mf-kpi-ico ' + colorCls),
-				el('span', 'mf-kpi-title', title)
-			]);
-			var numEl = el('span', 'mf-kpi-num ' + colorCls, '—');
-			var unitEl = el('span', 'mf-kpi-unit', '');
-			var valWrap = add(el('div', 'mf-kpi-val'), [numEl, unitEl]);
-			var noteEl = el('div', 'mf-note', noteText);
-			add(c, [head, valWrap, noteEl]);
-			return { card: c, numEl: numEl, unitEl: unitEl, noteEl: noteEl };
-		}
-
-		var downCard = makeRateCard('宽带下行', 'down', 'mf-down', 'PON 桥接WAN接收速率');
-		var upCard = makeRateCard('宽带上行', 'up', 'mf-up', 'PON 桥接WAN发送速率');
-
 		// IPTV multicast KPI card (bridge ONU): shows whether pon.24 is streaming
 		var connCard = el('section', 'mf-card mf-kpi');
 		connCard.title = 'IPTV 组播VLAN24实时推流状态';
@@ -1710,8 +1692,6 @@ function mount(root, api) {
 		add(natCard, [natHead, natValWrap, natFoot]);
 
 		var metrics = add(el('div', 'mf-metrics'), [
-			downCard.card,
-			upCard.card,
 			connCard,
 			natCard
 		]);
@@ -2095,12 +2075,6 @@ function mount(root, api) {
 			statusDevText: statusDevText,
 			statusUptimeText: statusUptimeText,
 			errorEl: errorEl,
-			downNum: downCard.numEl,
-			downUnit: downCard.unitEl,
-			downNote: downCard.noteEl,
-			upNum: upCard.numEl,
-			upUnit: upCard.unitEl,
-			upNote: upCard.noteEl,
 			connNum: connNumEl,
 			connMax: connMaxEl,
 			connFill: connFill,
@@ -2585,47 +2559,6 @@ function mount(root, api) {
 			ui.errorEl.style.display = '';
 		} else {
 			ui.errorEl.style.display = 'none';
-		}
-
-		// KPI: Download & Upload with separated numeric/unit typography
-		var downP = core.rateParts(rates.rx);
-		setText(ui.downNum, downP.num);
-		setText(ui.downUnit, downP.unit);
-
-		var upP = core.rateParts(rates.tx);
-		setText(ui.upNum, upP.num);
-		setText(ui.upUnit, upP.unit);
-
-		if (!isMultiWan) {
-			ui.downNote.className = 'mf-note';
-			ui.upNote.className = 'mf-note';
-			setText(ui.downNote, uplink.rxNote);
-			setText(ui.upNote, uplink.txNote);
-			ui.downNote.removeAttribute('title');
-			ui.upNote.removeAttribute('title');
-		} else {
-			var downParts = [];
-			var upParts = [];
-			var hasPerWanRate = false;
-			wanSummary.list.forEach(function(w) {
-				var lbl = w.label || w.name;
-				if (!w.up) {
-					downParts.push(lbl + ' 离线');
-					upParts.push(lbl + ' 离线');
-				} else if (w.rate && w.rate.rx != null) {
-					hasPerWanRate = true;
-					downParts.push(lbl + ' ' + core.rate(w.rate.rx));
-					upParts.push(lbl + ' ' + core.rate(w.rate.tx));
-				}
-			});
-			ui.downNote.className = 'mf-note mf-kpi-note-multi';
-			ui.upNote.className = 'mf-note mf-kpi-note-multi';
-			var downNoteText = hasPerWanRate ? downParts.join(' · ') : '多 WAN 聚合接收速率';
-			var upNoteText = hasPerWanRate ? upParts.join(' · ') : '多 WAN 聚合发送速率';
-			setText(ui.downNote, downNoteText);
-			setText(ui.upNote, upNoteText);
-			ui.downNote.title = downNoteText;
-			ui.upNote.title = upNoteText;
 		}
 
 		// KPI: IPTV multicast (mcast VLAN rx delta) — bridge ONU
