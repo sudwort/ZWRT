@@ -170,6 +170,13 @@ jobs:
           UCIEOF
           chmod +x "$ACT"
           echo "=== theme activation uci-defaults ==="
+          # Build tag: stamp the GitHub run number into the firmware so the
+          # dashboard can show the final build version (e.g. sg350h-iptv-r20).
+          BT=package/maofan/maofan-data/root/usr/share/maofan/build_tag
+          mkdir -p "$(dirname "$BT")"
+          printf 'sg350h-iptv-r%s\n' "${{ github.run_number }}" > "$BT"
+          echo "=== build tag ==="
+          cat "$BT"
 
       - name: Inject ZWRT firmware OTA module into firmware
         working-directory: /mnt/zwrt
