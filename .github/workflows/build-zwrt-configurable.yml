@@ -192,7 +192,8 @@ jobs:
           cp -f "$OTA/zwrt-ota.js" "$LA/htdocs/luci-static/resources/view/system/zwrt-ota.js"
           echo "=== OTA module injected ==="
           ls -l "$MD/libexec/rpcd/zwrt_ota" "$MD/libexec/zwrt-ota-upgrade.sh" "$MD/libexec/zwrt_ota.uc" "$LA/htdocs/luci-static/resources/view/system/zwrt-ota.js"
-          cat "$ACT"
+          echo "=== theme activation uci-defaults (content) ==="
+          cat package/maofan/luci-theme-maofan/root/etc/uci-defaults/40-activate-maofan
 
       - name: Drop phantom VID 1 from OMCI VLAN discovery
         working-directory: /mnt/zwrt
