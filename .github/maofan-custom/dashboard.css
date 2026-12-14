@@ -428,10 +428,10 @@ html[data-darkmode="true"] .mf-dashboard {
 	color: var(--mf-up);
 }
 
-/* Top KPI cards (bridge ONU: IPTV multicast + PON registration) */
+/* Top KPI cards (bridge ONU: IPTV multicast + PON + system info) */
 .mf-metrics {
 	display: grid;
-	grid-template-columns: repeat(2, minmax(0, 1fr));
+	grid-template-columns: repeat(3, minmax(0, 1fr));
 	gap: 14px;
 	margin-bottom: 16px;
 }
@@ -515,6 +515,31 @@ html[data-darkmode="true"] .mf-dashboard {
 
 .mf-kpi-badge-wrap {
 	align-items: center;
+}
+
+/* System info KPI card */
+.mf-sys-card .mf-kpi-num.mf-sys-ver {
+	font-size: 19px;
+	letter-spacing: -0.3px;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+.mf-kpi-sys-val {
+	min-height: 34px;
+}
+.mf-sys-card .mf-sys-kernel {
+	display: block;
+	margin: -2px 0 4px;
+	font-size: 11px;
+	color: var(--mf-down);
+}
+.mf-sys-card .mf-sys-note {
+	font-size: 11px;
+	line-height: 1.35;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
 }
 
 /* Badges & progress bars */
