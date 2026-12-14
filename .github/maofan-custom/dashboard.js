@@ -3,7 +3,7 @@
 'require maofan.core as core';
 'require maofan.overlays as overlays';
 
-var VERSION = '1.2.0';
+var VERSION = (function(){try{var v=localStorage.getItem('maofan-menu-ver');if(v&&/^[0-9]+\.[0-9]+\.[0-9]+$/.test(v))return v;}catch(e){}return '1.3.0';})();
 var SVG_NS = 'http://www.w3.org/2000/svg';
 var DEFAULT_VISIBLE_DEVICES = 6;
 
