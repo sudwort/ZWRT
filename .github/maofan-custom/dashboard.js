@@ -764,7 +764,7 @@ function mount(root, api) {
 
 	var css = document.createElement('link');
 	css.rel = 'stylesheet';
-	css.href = (typeof L !== 'undefined' ? L.resource() : '/resources') + '/maofan/dashboard.css?v=' + VERSION + '-7';
+	css.href = (typeof L !== 'undefined' ? L.resource() : '/resources') + '/maofan/dashboard.css?v=' + VERSION + '-8';
 	document.head.appendChild(css);
 	root.classList.add('mf-dashboard');
 
@@ -1691,9 +1691,23 @@ function mount(root, api) {
 		var natFoot = add(el('div', 'mf-nat-foot'), [natNote]);
 		add(natCard, [natHead, natValWrap, natFoot]);
 
+		// System info KPI card (ZWRT firmware + kernel + target)
+		var sysCard = el('section', 'mf-card mf-kpi mf-sys-card');
+		var sysHead = add(el('div', 'mf-kpi-head'), [
+			icon('router', 'mf-kpi-ico mf-down'),
+			el('span', 'mf-kpi-title', '系统信息')
+		]);
+		var sysVerEl = el('span', 'mf-kpi-num mf-sys-ver', '—');
+		var sysKernelEl = el('span', 'mf-kpi-sub mf-sys-kernel', '');
+		var sysValWrap = add(el('div', 'mf-kpi-val mf-kpi-sys-val'), [sysVerEl]);
+		var sysNoteEl = el('div', 'mf-note mf-sys-note', '');
+		sysNoteEl.title = '';
+		add(sysCard, [sysHead, sysValWrap, sysKernelEl, sysNoteEl]);
+
 		var metrics = add(el('div', 'mf-metrics'), [
 			connCard,
-			natCard
+			natCard,
+			sysCard
 		]);
 
 		// Full-width Hardware Ports Strip Card (Ethernet + USB)
@@ -2085,6 +2099,9 @@ function mount(root, api) {
 			natBtn: natBtn,
 			natCard: natCard,
 			natTitleEl: natTitleEl,
+			sysVerEl: sysVerEl,
+			sysKernelEl: sysKernelEl,
+			sysNoteEl: sysNoteEl,
 			portsCard: portsCard,
 			portsActivePill: portsActivePill,
 			hwPortsRow: hwPortsRow,
@@ -2517,8 +2534,16 @@ function mount(root, api) {
 		latest = s;
 
 		var modelName = (s.board && s.board.model) || 'OpenWrt';
+		var bd = s.board || {};
 		setText(ui.modelEl, modelName);
-		setText(ui.fwVersionEl, (s.board && s.board.release) || '未知版本');
+		setText(ui.fwVersionEl, bd.release || '未知版本');
+		// System info KPI: short version as headline, kernel + revision below
+		var verShort = bd.version || (bd.release ? String(bd.release).replace(/\s+r\d.*$/, '') : '');
+		setText(ui.sysVerEl, verShort || '—');
+		setText(ui.sysKernelEl, bd.kernel ? ('Linux ' + bd.kernel) : '');
+		var sysDetail = [bd.revision, bd.system].filter(Boolean).join(' · ');
+		setText(ui.sysNoteEl, sysDetail || modelName);
+		ui.sysNoteEl.title = [bd.release, bd.system, bd.distribution].filter(Boolean).join('\n');
 		if (s.update)
 			maybeCheckUpdate(s.update);
 
