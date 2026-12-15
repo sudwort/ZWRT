@@ -1,10 +1,11 @@
 #!/bin/sh
 case "$1" in
- list) echo '{"info":{},"status":{},"start":{"tag":"","keep":false,"mirror":true}}' ;;
+ list) echo '{"info":{},"status":{},"releases":{},"start":{"tag":"","keep":false,"mirror":true}}' ;;
  call)
   case "$2" in
    info) exec ucode /usr/libexec/zwrt_ota.uc info ;;
    status) exec ucode /usr/libexec/zwrt_ota.uc status ;;
+   releases) exec ucode /usr/libexec/zwrt_ota.uc releases ;;
    start) exec ucode /usr/libexec/zwrt_ota.uc start ;;
   esac ;;
 esac
