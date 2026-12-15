@@ -4,11 +4,11 @@
 'require ui';
 'require dom';
 
-var REPO_API = 'https://api.github.com/repos/sudwort/ZWRT/releases';
 var TAG_PREFIX = 'sg350h-iptv-r';
 
 var callInfo = rpc.declare({ object: 'zwrt_ota', method: 'info', expect: {} });
 var callStatus = rpc.declare({ object: 'zwrt_ota', method: 'status', expect: {} });
+var callReleases = rpc.declare({ object: 'zwrt_ota', method: 'releases', expect: {} });
 var callStart = rpc.declare({ object: 'zwrt_ota', method: 'start', params: ['tag', 'keep', 'mirror'], expect: {} });
 
 var STYLE_ID = 'zwrt-ota-style';
@@ -242,32 +242,29 @@ return view.extend({
 			checkBtn.disabled = true;
 			checkBtn.textContent = _('检查中…');
 			latestNote.textContent = '';
-			fetch(REPO_API + '?per_page=10').then(function(r) {
-				if (!r.ok) throw new Error('HTTP ' + r.status);
-				return r.json();
-			}).then(function(list) {
-				var tags = (list || []).filter(function(x) {
-					return x.tag_name && x.tag_name.indexOf(TAG_PREFIX) === 0;
-				}).sort(function(a, b) {
-					return (b.published_at || '').localeCompare(a.published_at || '');
-				});
+			// 改由路由器端查询（浏览器直连 GitHub API 会被未认证 60 次/小时限流，代理出口共享 IP 很容易 403）
+			callReleases().then(function(res) {
+				if (!res || res.ok === false) throw new Error((res && res.error) || _('查询失败'));
+				var tags = res.releases || [];
 				while (sel.firstChild) sel.removeChild(sel.firstChild);
 				if (!tags.length) {
 					sel.appendChild(new Option(_('未找到固件 Release'), ''));
 					return;
 				}
 				tags.forEach(function(t) {
-					sel.appendChild(new Option(t.tag_name + '  (' + (t.published_at || '').slice(0, 10) + ')', t.tag_name));
+					sel.appendChild(new Option(t.tag, t.tag));
 				});
-				latestNote.textContent = _('共 ') + tags.length + _(' 个固件版本，最新：') + tags[0].tag_name;
+				latestNote.textContent = _('共 ') + tags.length + _(' 个固件版本，最新：') + tags[0].tag;
 			}).catch(function(e) {
-				latestNote.textContent = _('无法从浏览器访问 GitHub（') + (e.message || e) + _('）。可手动填写 tag，或使用电脑端脚本。');
-				var mInput = document.createElement('input');
-				mInput.className = 'zo-sel';
-				mInput.type = 'text';
-				mInput.placeholder = TAG_PREFIX + '18';
-				sel.parentNode.insertBefore(mInput, checkBtn);
-				sel._manual = mInput;
+				latestNote.textContent = _('无法查询固件版本（') + (e.message || e) + _('）。可手动填写 tag，或使用电脑端脚本。');
+				if (!sel._manual) {
+					var mInput = document.createElement('input');
+					mInput.className = 'zo-sel';
+					mInput.type = 'text';
+					mInput.placeholder = TAG_PREFIX + '22';
+					sel.parentNode.insertBefore(mInput, checkBtn);
+					sel._manual = mInput;
+				}
 			}).finally(function() {
 				checkBtn.disabled = false;
 				checkBtn.textContent = _('检查最新版');
