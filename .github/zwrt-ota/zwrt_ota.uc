@@ -36,10 +36,63 @@ function current_version() {
 	return m ? m[1] : '';
 }
 
+// 探测某个 tag 是否存在：走 ghfast 镜像下载该 tag 的 SHA256SUMS.txt，校验内容是 64 位十六进制哈希开头。
+// 不用 GitHub API（未认证限 60 次/小时，代理共享出口 IP 易 403）；也不直连 github.com（uclient-fetch 会卡死超时）。
+function probe_tag(n) {
+	let tag = 'sg350h-iptv-r' + n;
+	let out = '/tmp/zwrt-ota-probe.txt';
+	let fetcher = fs.access('/usr/bin/uclient-fetch', 'x') ? 'uclient-fetch' : 'wget';
+	let url = 'https://ghfast.top/https://github.com/sudwort/ZWRT/releases/download/' + tag + '/SHA256SUMS.txt';
+	try { fs.unlink(out); } catch (e) {}
+	system(fetcher + ' -q -T 8 -O ' + out + ' ' + url + ' >/dev/null 2>&1');
+	let raw = fs.readfile(out);
+	try { fs.unlink(out); } catch (e) {}
+	return !!(raw && match(raw, /^[0-9a-f]{64}[ \t]/));
+}
+
+function current_tag_number() {
+	let bt = trim(fs.readfile('/usr/share/maofan/build_tag') ?? '');
+	let m = match(bt, /sg350h-iptv-r([0-9]+)/);
+	return m ? +m[1] : 0;
+}
+
 let action = ARGV[0] ?? 'status';
 
 if (action == 'info') {
 	reply({ ok: true, current: current_version() });
+}
+
+if (action == 'releases') {
+	let cur = current_tag_number();
+	if (cur < 1) {
+		// 没有 build_tag 时（如 pure 变体）：指数探测 + 二分找最大存在的 tag
+		let n = 1;
+		while (n < 512 && probe_tag(n * 2))
+			n *= 2;
+		let lo = n, hi = n * 2;
+		while (lo < hi) {
+			let mid = int((lo + hi + 1) / 2);
+			if (probe_tag(mid)) lo = mid; else hi = mid - 1;
+		}
+		cur = lo;
+	}
+	let latest = cur;
+	for (let i = 1; i <= 30; i++) {
+		if (probe_tag(latest + 1))
+			latest++;
+		else
+			break;
+	}
+	let tags = [];
+	for (let n = latest; n >= 1 && length(tags) < 3; n--) {
+		if (n == latest || probe_tag(n))
+			push(tags, { tag: 'sg350h-iptv-r' + n });
+		else
+			break;
+	}
+	if (!length(tags))
+		reply({ ok: false, error: '未探测到可用的固件版本' });
+	reply({ ok: true, releases: tags });
 }
 
 if (action == 'status') {
