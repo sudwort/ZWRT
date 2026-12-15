@@ -2,10 +2,6 @@ name: Build ZWRT SG350H (Clean IPTV)
 
 on:
   workflow_dispatch:
-  push:
-    branches: [master]
-    paths:
-      - '.github/workflows/build-sg350h-clean-iptv.yml'
 
 permissions:
   contents: write
