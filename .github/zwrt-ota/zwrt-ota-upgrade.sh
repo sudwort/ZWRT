@@ -60,9 +60,9 @@ download() {
 	url="$1"; dest="$2"
 	dl() {
 		if command -v uclient-fetch >/dev/null 2>&1; then
-			uclient-fetch -q -T 30 -O "$dest" "$url"
+			uclient-fetch -q -T 30 -O "$dest" "$1"
 		else
-			wget -q -T 30 -O "$dest" "$url"
+			wget -q -T 30 -O "$dest" "$1"
 		fi
 	}
 	if [ "$USE_MIRROR" = "1" ]; then
@@ -102,8 +102,16 @@ download "$FW_URL" "$WORKDIR/$FW_NAME" || fail "下载固件失败（设备无�
 
 set_state running 5 6 90 "校验 SHA256"
 log "verify sha256"
-( cd "$WORKDIR" && sha256sum -c "$SUMS_NAME" 2>&1 ) >> "$LOG_FILE" 2>&1
-if ! ( cd "$WORKDIR" && sha256sum -c "$SUMS_NAME" >/dev/null 2>&1 ); then
+# 发布包的 SHA256SUMS.txt 同时列出 initramfs.itb 与 sysupgrade.bin 两行，
+# 而这里只下载了 sysupgrade.bin，整份清单 -c 会因缺少 .itb 报 FAILED；
+# 所以只取出固件自身那一行来校验。
+SUMS_LINE=$(awk -v f="$FW_NAME" '$2==f' "$WORKDIR/$SUMS_NAME" | head -1)
+if [ -z "$SUMS_LINE" ]; then
+	fail "校验清单中未找到 $FW_NAME 的 SHA256"
+fi
+log "expect: $SUMS_LINE"
+( cd "$WORKDIR" && printf '%s\n' "$SUMS_LINE" | sha256sum -c - 2>&1 ) >> "$LOG_FILE" 2>&1
+if ! ( cd "$WORKDIR" && printf '%s\n' "$SUMS_LINE" | sha256sum -c - >/dev/null 2>&1 ); then
 	fail "SHA256 校验失败，拒绝刷入"
 fi
 log "sha256 OK"
@@ -113,10 +121,19 @@ if [ "$KEEP" = "1" ]; then
 	log "sysupgrade -k (preserve config)"
 	set_state running 6 6 98 "刷入固件（保留配置）并重启"
 	/sbin/sysupgrade -k "$WORKDIR/$FW_NAME"
+	rc=$?
 else
 	log "sysupgrade -n (factory reset)"
 	set_state running 6 6 98 "刷入固件（恢复出厂）并重启"
 	/sbin/sysupgrade -n "$WORKDIR/$FW_NAME"
+	rc=$?
+fi
+
+# sysupgrade 成功时设备会自行重启，脚本通常走不到这里；
+# 若返回且 rc=0，多半是重启调度中，先等重启，避免在重启窗口里误写 error 状态。
+if [ "$rc" = "0" ]; then
+	log "sysupgrade returned 0, waiting for reboot"
+	sleep 60
 fi
 
 fail "sysupgrade 返回异常，未重启"
