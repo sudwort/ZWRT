@@ -80,6 +80,10 @@ function msgModal(title, text) {
 }
 
 return view.extend({
+	// 本页没有 UCI 表单，不需要 LuCI 底部「保存并应用 / 保存 / 重置」按钮（默认会显示且点了没反应）
+	handleSaveApply: null,
+	handleSave: null,
+	handleReset: null,
 	title: _('固件在线升级'),
 
 	render: function() {
