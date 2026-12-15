@@ -3,7 +3,7 @@
 		"description": "ZWRT firmware OTA: check GitHub releases, verify SHA256 and sysupgrade",
 		"read": {
 			"ubus": {
-				"zwrt_ota": [ "info", "status" ]
+				"zwrt_ota": [ "info", "status", "releases" ]
 			}
 		},
 		"write": {
