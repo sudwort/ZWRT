@@ -12,11 +12,10 @@ on:
           - iptv
           - pure
   schedule:
-    # UTC 19:17 every day (Beijing time 03:17, next day).
+    # UTC 07:15 every day (Beijing time 15:15).
     # Deliberately off the top of the hour: GitHub's scheduler is heavily
     # congested on the hour and queued schedule events may be dropped.
-    # Skips the build when upstream next is unchanged.
-    - cron: '17 19 * * *'
+    - cron: '15 7 * * *'
 
 permissions:
   contents: write
@@ -45,23 +44,9 @@ jobs:
       - name: Decide whether to build
         id: decide
         run: |
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            echo "should_build=true" >> "$GITHUB_OUTPUT"
-            echo "Manual dispatch: build requested"
-            exit 0
-          fi
-          LAST=""
-          if [ -f .github/zwrt-last-built-sha.txt ]; then
-            LAST=$(tr -d '[:space:]' < .github/zwrt-last-built-sha.txt)
-          fi
-          NEW="${{ steps.resolve.outputs.sha }}"
-          if [ "$LAST" = "$NEW" ]; then
-            echo "should_build=false" >> "$GITHUB_OUTPUT"
-            echo "No new upstream commits since last successful build; skipping."
-          else
-            echo "should_build=true" >> "$GITHUB_OUTPUT"
-            echo "New upstream commit detected: $NEW (last built: ${LAST:-none})"
-          fi
+          # Manual dispatch and the daily 15:15 (Beijing) schedule always build.
+          echo "should_build=true" >> "$GITHUB_OUTPUT"
+          echo "Build requested (${{ github.event_name }})"
 
   build:
     needs: check
