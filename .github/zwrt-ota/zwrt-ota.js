@@ -67,6 +67,18 @@ function el(tag, cls, text) {
 	return n;
 }
 
+// LuCI 的 showModal 不会自带关闭按钮，这里统一补一个「关闭」，避免弹窗关不掉只能刷新页面
+function msgModal(title, text) {
+	var p = el('p', null, text);
+	var btn = el('button', 'btn cbi-button', _('关闭'));
+	btn.type = 'button';
+	btn.onclick = function() { ui.hideModal(); };
+	var row = el('div', 'zo-modal-foot');
+	row.style.cssText = 'display:flex;justify-content:flex-end;margin-top:16px';
+	row.appendChild(btn);
+	ui.showModal(title, [ p, row ]);
+}
+
 return view.extend({
 	title: _('固件在线升级'),
 
@@ -156,6 +168,8 @@ return view.extend({
 		root.appendChild(progWrap);
 
 		var pollTimer = null;
+		var polling = false;
+		var rebootWait = false;
 
 		function setStage(text, busy) {
 			stage.replaceChildren();
@@ -180,19 +194,48 @@ return view.extend({
 				startBtn.textContent = _('开始升级');
 				if (st.state === 'error') {
 					barFill.className = 'zo-fill is-err';
-					ui.showModal(_('升级失败'), [ el('p', null, st.message || _('未知错误')) ]);
+					msgModal(_('升级失败'), st.message || _('未知错误'));
 				}
 			}
 		}
 
+		function showDone(st) {
+			polling = false;
+			rebootWait = false;
+			barFill.className = 'zo-fill';
+			barFill.style.width = '100%';
+			pct.textContent = '100%';
+			setStage(_('升级完成，设备已重启'), false);
+			startBtn.disabled = false;
+			startBtn.textContent = _('开始升级');
+			if (st && st.current) curVerText.textContent = st.current;
+			msgModal(_('升级完成'), _('固件已刷入并重启，当前版本：') + ((st && st.current) || _('未知')) + _('。'));
+		}
+
 		function poll() {
 			callStatus().then(function(st) {
-				renderState(st);
-				if (st && st.state === 'running')
+				if (st && st.state === 'running') {
+					if (st.step >= 6 || (st.percent || 0) >= 97) rebootWait = true;
+					renderState(st);
 					pollTimer = setTimeout(poll, 1500);
-				else if (st && st.state === 'done')
-					setTimeout(function() { location.reload(); }, 3000);
-			}).catch(function() {});
+					return;
+				}
+				if (rebootWait && (!st || st.state === 'idle' || st.state === 'done')) {
+					// 刷写后设备重启，/tmp 状态文件被清空 → status 返回 idle，这里视为升级完成
+					showDone(st);
+					return;
+				}
+				renderState(st);
+				if (st && st.state === 'done')
+					showDone(st);
+			}).catch(function() {
+				// 刷写重启期间 rpcd 会短暂不可达：不能停止轮询，提示重启中并继续重试
+				if (polling || rebootWait) {
+					rebootWait = true;
+					setStage(_('设备正在重启，等待重新连接…'), true);
+					pollTimer = setTimeout(poll, 3000);
+				}
+			});
 		}
 
 		checkBtn.onclick = function() {
@@ -234,7 +277,7 @@ return view.extend({
 		startBtn.onclick = function() {
 			var tag = (sel._manual && sel._manual.value.trim()) || sel.value;
 			if (!tag) {
-				ui.showModal(_('请先选择版本'), [ el('p', null, _('请先点「检查最新版」选择目标版本，或手动填写 tag。')) ]);
+				msgModal(_('请先选择版本'), _('请先点「检查最新版」选择目标版本，或手动填写 tag。'));
 				return;
 			}
 			var keep = keepChk.checked;
@@ -250,14 +293,15 @@ return view.extend({
 			callStart(tag, keep, mirrorChk.checked).then(function(res) {
 				if (!res || res.ok === false) {
 					var em = (res && res.error) || _('启动失败');
-					ui.showModal(_('启动失败'), [ el('p', null, em) ]);
+					msgModal(_('启动失败'), em);
 					startBtn.disabled = false;
 					startBtn.textContent = _('开始升级');
 					return;
 				}
+				polling = true;
 				pollTimer = setTimeout(poll, 800);
 			}).catch(function(e) {
-				ui.showModal(_('启动失败'), [ el('p', null, String(e)) ]);
+				msgModal(_('启动失败'), String(e));
 				startBtn.disabled = false;
 				startBtn.textContent = _('开始升级');
 			});
@@ -269,7 +313,7 @@ return view.extend({
 			curVerText.textContent = _('读取失败');
 		});
 		callStatus().then(function(st) {
-			if (st && st.state === 'running') { renderState(st); poll(); }
+			if (st && st.state === 'running') { polling = true; renderState(st); poll(); }
 		}).catch(function() {});
 
 		return root;
