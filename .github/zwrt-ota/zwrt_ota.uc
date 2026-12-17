@@ -39,6 +39,11 @@ function tail_log(max_lines) {
 }
 
 function current_version() {
+	// 优先显示编译期注入的构建号（与首页一致），如 sg350h-iptv-r25。
+	// 无 build_tag 的变体（如 pure）才回退到上游 DISTRIB_REVISION。
+	let bt = trim(fs.readfile('/usr/share/maofan/build_tag') ?? '');
+	if (length(bt))
+		return bt;
 	let raw = fs.readfile('/etc/openwrt_release');
 	if (!raw)
 		return '';
