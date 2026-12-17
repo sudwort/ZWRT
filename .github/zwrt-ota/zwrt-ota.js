@@ -38,7 +38,7 @@ var OTA_CSS = [
 	'.zwrt-ota .zo-opt label{display:flex;align-items:flex-start;gap:10px;font-size:13px;color:var(--mf-ink,var(--text-color,#374151));cursor:pointer}',
 	'.zwrt-ota .zo-opt input[type=checkbox]{margin:2px 0 0;width:16px;height:16px;flex:none;accent-color:#0ea5e9;cursor:pointer}',
 	'.zwrt-ota .zo-opt .zo-opt-t{font-weight:600}',
-	'.zwrt-ota .zo-opt .zo-opt-d{font-size:11.5px;color:var(--mf-muted,var(--text-color,#9ca3af));margin-top:2px;margin-left:5px}',
+	'.zwrt-ota .zo-opt .zo-opt-d{font-size:11.5px;color:var(--mf-muted,var(--text-color,#9ca3af));margin-top:2px;margin-left:10px}',
 	'.zwrt-ota .zo-prog{margin-top:0}',
 	'.zwrt-ota .zo-stage{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:var(--mf-ink,var(--text-color,#374151));margin-bottom:10px}',
 	'.zwrt-ota .zo-stage .zo-spin{width:14px;height:14px;border:2px solid rgba(14,165,233,.25);border-top-color:#0ea5e9;border-radius:50%;animation:zo-spin .8s linear infinite;flex:none}',
@@ -136,7 +136,7 @@ return view.extend({
 		keepChk.type = 'checkbox';
 		keepLabel.appendChild(keepChk);
 		var keepText = el('span');
-		keepText.appendChild(el('span', 'zo-opt-t', _('保留配置升级（-k）')));
+		keepText.appendChild(el('span', 'zo-opt-t', _('保留配置升级 (-k)')));
 		keepText.appendChild(el('span', 'zo-opt-d', _('勾选保留现有配置；不勾选则恢复出厂（-n）')));
 		keepLabel.appendChild(keepText);
 		optWrap.appendChild(keepLabel);
