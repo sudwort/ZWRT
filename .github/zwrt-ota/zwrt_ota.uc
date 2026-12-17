@@ -82,9 +82,46 @@ if (action == 'info') {
 	reply({ ok: true, current: current_version() });
 }
 
-// 真正走网络探测可用版本。允许跳过空号（如被取消的 r23/r24），
-// 否则从 r22 探测时会被第一个空号卡住，永远找不到 r25/r26。
+// 一次 API 请求拿到全部 Release tag（经 gh-proxy，约 2s）。
+// 逐个探测 SHA256SUMS 在版本+空号变多后会累计超过 rpcd 的 30s 硬超时，
+// 导致"检查更新"一直转圈失败；API 只调一次，配合 5 分钟缓存不会触发限流。
+function api_releases() {
+	let fetcher = fs.access('/usr/bin/uclient-fetch', 'x') ? 'uclient-fetch' : 'wget';
+	let urls = [
+		'https://gh-proxy.com/https://api.github.com/repos/sudwort/ZWRT/releases?per_page=15',
+		'https://api.github.com/repos/sudwort/ZWRT/releases?per_page=15'
+	];
+	let out = '/tmp/zwrt-ota-api.json';
+	for (let i = 0; i < length(urls); i++) {
+		try { fs.unlink(out); } catch (e) {}
+		system(fetcher + ' -q -T 8 -O ' + out + ' "' + urls[i] + '" >/dev/null 2>&1');
+		let raw = fs.readfile(out);
+		try { fs.unlink(out); } catch (e) {}
+		if (!raw || length(raw) < 20)
+			continue;
+		let data;
+		try { data = json(raw); } catch (e) { continue; }
+		if (!data || !data[0] || !data[0].tag_name)
+			continue;
+		let tags = [];
+		for (let j = 0; j < length(data); j++) {
+			let t = data[j].tag_name ?? '';
+			if (match(t, /^sg350h-iptv-r[0-9]+$/))
+				push(tags, { tag: t });
+		}
+		if (length(tags))
+			return tags;
+	}
+	return null;
+}
+
+// 真正走网络探测可用版本。优先一次 API 拉取；失败才逐个探测 SHA256SUMS。
+// 允许跳过空号（如被取消的 r23/r24），否则会被第一个空号卡住找不到新版。
 function probe_releases() {
+	let api = api_releases();
+	if (api)
+		return api;
+
 	let cur = current_tag_number();
 	if (cur < 1) {
 		// 无 build_tag（如 pure 变体）：指数探测 + 二分找最大存在的 tag。
