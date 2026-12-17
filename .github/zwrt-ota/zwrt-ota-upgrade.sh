@@ -15,8 +15,11 @@ SUMS_NAME=SHA256SUMS.txt
 WORKDIR=/tmp/zwrt-ota-dl
 
 API_BASE="https://api.github.com/repos/$REPO_OWNER/$REPO_NAME"
-# ghfast.top 已失效(NXDOMAIN)，改用 gh-proxy.com；前置代理对 API 与 release 下载均生效
-MIRROR_PREFIX="https://gh-proxy.com/"
+# 优先使用国内可用的 GitHub 镜像（通用前置代理，按优先级排列）。
+# 新增镜像请先把完整原始 URL 拼在域名后实测可用再加入；不可用镜像会拖慢每次下载。
+MIRRORS="
+https://gh-proxy.com/
+"
 DIRECT_PREFIX="https://github.com/$REPO_OWNER/$REPO_NAME/releases/download"
 
 log() {
@@ -40,7 +43,7 @@ fail() {
 # ---- args ----
 TAG="$1"
 KEEP="$2"          # keep = preserve config (-k), otherwise factory reset (-n)
-USE_MIRROR="$3"    # 1 = try gh-proxy mirror first, 0 = direct only
+USE_MIRROR="$3"    # 1 = try domestic mirrors first, 0 = direct only
 
 [ -n "$TAG" ] || fail "未指定目标版本 tag"
 case "$TAG" in
@@ -67,10 +70,12 @@ download() {
 		fi
 	}
 	if [ "$USE_MIRROR" = "1" ]; then
-		# 通用前置代理：API 查询(api.github.com)与固件下载(github.com/.../download)都套 gh-proxy
-		mirror_url="$MIRROR_PREFIX$url"
-		log "try mirror: $mirror_url"
-		dl "$mirror_url" && [ -s "$dest" ] && return 0
+		for mp in $MIRRORS; do
+			[ -n "$mp" ] || continue
+			mirror_url="$mp$url"
+			log "try mirror: $mirror_url"
+			dl "$mirror_url" && [ -s "$dest" ] && return 0
+		done
 	fi
 	log "try direct: $url"
 	dl "$url" && [ -s "$dest" ] && return 0
