@@ -936,7 +936,7 @@ function mount(root, api) {
 		mirrorCheck.checked = true;
 		var mirrorRow = add(el('label', 'mf-set-check-row mf-upg-mirror'), [
 			mirrorCheck,
-			el('span', '', '使用国内加速镜像（ghfast.top，失败自动切换直连）')
+			el('span', '', '使用国内加速镜像（失败自动切换直连）')
 		]);
 
 		var upgStageEl = el('span', 'mf-upg-stage', '');
