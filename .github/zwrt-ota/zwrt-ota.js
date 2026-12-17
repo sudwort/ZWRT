@@ -146,7 +146,7 @@ return view.extend({
 		mirrorChk.checked = true;
 		mirrorLabel.appendChild(mirrorChk);
 		var mirrorText = el('span');
-		mirrorText.appendChild(el('span', 'zo-opt-t', _('优先使用国内镜像 ghfast.top')));
+		mirrorText.appendChild(el('span', 'zo-opt-t', _('优先使用国内加速镜像')));
 		mirrorText.appendChild(el('span', 'zo-opt-d', _('失败自动切换 GitHub 直连，提高下载成功率')));
 		mirrorLabel.appendChild(mirrorText);
 		optWrap.appendChild(mirrorLabel);
