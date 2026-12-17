@@ -8,12 +8,11 @@ const UPGRADE_BIN = '/usr/libexec/zwrt-ota-upgrade.sh';
 const CACHE_FILE = '/tmp/zwrt-ota-releases-cache.json';
 const CACHE_TTL = 300;
 
-// 下载镜像回退顺序：gh-proxy → GitHub 直连 → ghfast（原镜像，恢复后仍可用）。
+// 下载镜像回退顺序：gh-proxy → GitHub 直连（ghfast.top 域名已失效，不再使用）。
 // 任一镜像能取到合法 SHA256SUMS.txt 即视为该 tag 存在。
 const MIRRORS = [
 	'https://gh-proxy.com/https://github.com/sudwort/ZWRT/releases/download/',
-	'https://github.com/sudwort/ZWRT/releases/download/',
-	'https://ghfast.top/https://github.com/sudwort/ZWRT/releases/download/'
+	'https://github.com/sudwort/ZWRT/releases/download/'
 ];
 
 function reply(obj) {
