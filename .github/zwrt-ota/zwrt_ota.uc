@@ -5,6 +5,16 @@ const STATE_FILE = '/tmp/zwrt-ota-state.json';
 const LOG_FILE = '/tmp/zwrt-ota-upgrade.log';
 const LOCK_PID_FILE = '/tmp/zwrt-ota.lock/pid';
 const UPGRADE_BIN = '/usr/libexec/zwrt-ota-upgrade.sh';
+const CACHE_FILE = '/tmp/zwrt-ota-releases-cache.json';
+const CACHE_TTL = 300;
+
+// 下载镜像回退顺序：gh-proxy → GitHub 直连 → ghfast（原镜像，恢复后仍可用）。
+// 任一镜像能取到合法 SHA256SUMS.txt 即视为该 tag 存在。
+const MIRRORS = [
+	'https://gh-proxy.com/https://github.com/sudwort/ZWRT/releases/download/',
+	'https://github.com/sudwort/ZWRT/releases/download/',
+	'https://ghfast.top/https://github.com/sudwort/ZWRT/releases/download/'
+];
 
 function reply(obj) {
 	print(obj, '\n');
@@ -36,18 +46,23 @@ function current_version() {
 	return m ? m[1] : '';
 }
 
-// 探测某个 tag 是否存在：走 ghfast 镜像下载该 tag 的 SHA256SUMS.txt，校验内容是 64 位十六进制哈希开头。
-// 不用 GitHub API（未认证限 60 次/小时，代理共享出口 IP 易 403）；也不直连 github.com（uclient-fetch 会卡死超时）。
+// 探测某个 tag 是否存在：依次尝试多个镜像下载该 tag 的 SHA256SUMS.txt，
+// 校验内容是 64 位十六进制哈希开头。任一镜像成功即返回 true。
+// 不用 GitHub API（未认证限 60 次/小时，代理共享出口 IP 易 403）。
 function probe_tag(n) {
 	let tag = 'sg350h-iptv-r' + n;
 	let out = '/tmp/zwrt-ota-probe.txt';
 	let fetcher = fs.access('/usr/bin/uclient-fetch', 'x') ? 'uclient-fetch' : 'wget';
-	let url = 'https://ghfast.top/https://github.com/sudwort/ZWRT/releases/download/' + tag + '/SHA256SUMS.txt';
-	try { fs.unlink(out); } catch (e) {}
-	system(fetcher + ' -q -T 8 -O ' + out + ' ' + url + ' >/dev/null 2>&1');
-	let raw = fs.readfile(out);
-	try { fs.unlink(out); } catch (e) {}
-	return !!(raw && match(raw, /^[0-9a-f]{64}[ \t]/));
+	for (let i = 0; i < length(MIRRORS); i++) {
+		let url = MIRRORS[i] + tag + '/SHA256SUMS.txt';
+		try { fs.unlink(out); } catch (e) {}
+		system(fetcher + ' -q -T 5 -O ' + out + ' ' + url + ' >/dev/null 2>&1');
+		let raw = fs.readfile(out);
+		try { fs.unlink(out); } catch (e) {}
+		if (raw && match(raw, /^[0-9a-f]{64}[ \t]/))
+			return true;
+	}
+	return false;
 }
 
 function current_tag_number() {
@@ -62,12 +77,15 @@ if (action == 'info') {
 	reply({ ok: true, current: current_version() });
 }
 
-if (action == 'releases') {
+// 真正走网络探测可用版本。允许跳过空号（如被取消的 r23/r24），
+// 否则从 r22 探测时会被第一个空号卡住，永远找不到 r25/r26。
+function probe_releases() {
 	let cur = current_tag_number();
 	if (cur < 1) {
-		// 没有 build_tag 时（如 pure 变体）：指数探测 + 二分找最大存在的 tag
+		// 无 build_tag（如 pure 变体）：指数探测 + 二分找最大存在的 tag。
+		// 上限 512 降到 128：SG350H 的 r 号远到不了 128，少探好几轮。
 		let n = 1;
-		while (n < 512 && probe_tag(n * 2))
+		while (n < 128 && probe_tag(n * 2))
 			n *= 2;
 		let lo = n, hi = n * 2;
 		while (lo < hi) {
@@ -76,20 +94,59 @@ if (action == 'releases') {
 		}
 		cur = lo;
 	}
+
+	// 往后探：命中就更新 latest，遇空号累计 5 次才停，跨过被取消的空号
 	let latest = cur;
-	for (let i = 1; i <= 30; i++) {
-		if (probe_tag(latest + 1))
-			latest++;
-		else
-			break;
+	let miss = 0;
+	for (let n = cur + 1; n <= cur + 30; n++) {
+		if (probe_tag(n)) {
+			latest = n;
+			miss = 0;
+		} else {
+			miss++;
+			if (miss >= 5)
+				break;
+		}
 	}
+
+	// 往前列最多 3 个版本，同样跳过空号
 	let tags = [];
-	for (let n = latest; n >= 1 && length(tags) < 3; n--) {
-		if (n == latest || probe_tag(n))
+	if (latest >= 1)
+		push(tags, { tag: 'sg350h-iptv-r' + latest });
+	miss = 0;
+	for (let n = latest - 1; n >= 1 && length(tags) < 3; n--) {
+		if (probe_tag(n)) {
 			push(tags, { tag: 'sg350h-iptv-r' + n });
-		else
-			break;
+			miss = 0;
+		} else {
+			miss++;
+			if (miss >= 5)
+				break;
+		}
 	}
+	return tags;
+}
+
+// 带缓存：CACHE_TTL 秒内重复点「检查最新版」直接读缓存，不再打网络。
+function cached_releases() {
+	let now = time();
+	let raw = fs.readfile(CACHE_FILE);
+	if (raw) {
+		try {
+			let c = json(raw);
+			if (c && c.ts && (now - c.ts) < CACHE_TTL && c.releases && length(c.releases))
+				return c.releases;
+		} catch (e) {}
+	}
+	let tags = probe_releases();
+	if (length(tags)) {
+		try { fs.writefile(CACHE_FILE, json({ ts: now, releases: tags })); } catch (e) {}
+	}
+	return tags;
+}
+
+if (action == 'releases') {
+	let tags = cached_releases();
 	if (!length(tags))
 		reply({ ok: false, error: '未探测到可用的固件版本' });
 	reply({ ok: true, releases: tags });
