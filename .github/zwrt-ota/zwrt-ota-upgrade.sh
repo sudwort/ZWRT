@@ -15,7 +15,8 @@ SUMS_NAME=SHA256SUMS.txt
 WORKDIR=/tmp/zwrt-ota-dl
 
 API_BASE="https://api.github.com/repos/$REPO_OWNER/$REPO_NAME"
-MIRROR_PREFIX="https://ghfast.top/https://github.com/$REPO_OWNER/$REPO_NAME/releases/download"
+# ghfast.top 已失效(NXDOMAIN)，改用 gh-proxy.com；前置代理对 API 与 release 下载均生效
+MIRROR_PREFIX="https://gh-proxy.com/"
 DIRECT_PREFIX="https://github.com/$REPO_OWNER/$REPO_NAME/releases/download"
 
 log() {
@@ -39,7 +40,7 @@ fail() {
 # ---- args ----
 TAG="$1"
 KEEP="$2"          # keep = preserve config (-k), otherwise factory reset (-n)
-USE_MIRROR="$3"    # 1 = try ghfast mirror first, 0 = direct only
+USE_MIRROR="$3"    # 1 = try gh-proxy mirror first, 0 = direct only
 
 [ -n "$TAG" ] || fail "未指定目标版本 tag"
 case "$TAG" in
@@ -66,7 +67,8 @@ download() {
 		fi
 	}
 	if [ "$USE_MIRROR" = "1" ]; then
-		mirror_url=$(echo "$url" | sed "s#$DIRECT_PREFIX#$MIRROR_PREFIX#")
+		# 通用前置代理：API 查询(api.github.com)与固件下载(github.com/.../download)都套 gh-proxy
+		mirror_url="$MIRROR_PREFIX$url"
 		log "try mirror: $mirror_url"
 		dl "$mirror_url" && [ -s "$dest" ] && return 0
 	fi
