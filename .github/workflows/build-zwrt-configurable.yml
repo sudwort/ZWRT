@@ -191,19 +191,25 @@ jobs:
         working-directory: /mnt/zwrt
         run: |
           python3 - <<'PY'
+          import re
           from pathlib import Path
           p = Path('package/zte/zte-pon-tools/src/omci_flow.c')
-          s = p.read_text()
-          old = ("\t\t\t\t\t\telse\n"
-                 "\t\t\t\t\t\t\tadd_vid_unique(ctx->unicast_vids, &ctx->unicast_vid_cnt, 16U, vid);")
-          new = ("\t\t\t\t\t\telse if (vid != 1U)\n"
-                 "\t\t\t\t\t\t\tadd_vid_unique(ctx->unicast_vids, &ctx->unicast_vid_cnt, 16U, vid);")
-          if s.count(old) != 1:
+          lines = p.read_text().splitlines(keepends=True)
+          target = '\t\t\t\t\t\t\tadd_vid_unique(ctx->unicast_vids, &ctx->unicast_vid_cnt, 16U, vid);'
+          idx = [i for i, l in enumerate(lines) if l.rstrip('\n') == target]
+          if len(idx) != 1:
               raise SystemExit('unexpected omci_flow.c layout; refusing to patch')
-          p.write_text(s.replace(old, new))
+          i = idx[0]
+          m = re.fullmatch(r'(\t{6})else(?: if \((.*)\))?', lines[i - 1].rstrip('\n'))
+          if not m:
+              raise SystemExit('unexpected omci_flow.c else-branch; refusing to patch')
+          indent, cond = m.group(1), m.group(2)
+          new_cond = 'vid != 1U' + (f' && ({cond})' if cond else '')
+          lines[i - 1] = f'{indent}else if ({new_cond})\n'
+          p.write_text(''.join(lines))
           print('patched: skip phantom VID 1 in ME84-derived unicast VLAN list')
           PY
-          grep -n -A2 -B2 'else if (vid != 1U)' package/zte/zte-pon-tools/src/omci_flow.c
+          grep -n -A2 -B2 'else if (vid != 1U' package/zte/zte-pon-tools/src/omci_flow.c
 
       - name: Configure (variant ${{ inputs.variant || 'iptv' }})
         working-directory: /mnt/zwrt
